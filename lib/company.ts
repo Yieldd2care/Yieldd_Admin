@@ -29,4 +29,11 @@ export const COMPANY = {
   /** The number entered in Meta. Shown on the legal pages only, not the footer. */
   phone: '+91 98790 72217' as string | null,
   email: 'care@yieldd.co',
+  /**
+   * The footer's WhatsApp icon. A different number from `phone`: this one is
+   * on the WhatsApp Business dashboard, where the team picks up the chat. The
+   * same link is on growthsaga.co, so the greeting names Growth Saga.
+   */
+  whatsappUrl:
+    'https://wa.me/919725525999?text=Hi%20Growth%20Saga%2C%20I%20came%20across%20your%20website%20and%20would%20like%20to%20know%20more%20about%20your%20services.',
 } as const;

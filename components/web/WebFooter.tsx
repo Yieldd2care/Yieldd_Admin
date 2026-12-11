@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { FOCUS } from './primitives/focus';
 import { BrandLockup } from '../ui/BrandLockup';
-import { FacebookIcon, InstagramIcon, LinkedInIcon } from '../ui/icons';
+import { FacebookIcon, InstagramIcon, LinkedInIcon, WhatsAppIcon } from '../ui/icons';
 import { DEMO_BOOKING_URL } from '../../lib/booking';
 import { COMPANY } from '../../lib/company';
 import { SOCIAL_ACCOUNTS } from '../../lib/social';
@@ -150,7 +150,13 @@ function PlayBadge() {
  * react-native-web and the same component is used on the legal pages. A real
  * new tab is what people expect from a footer icon, and `_blank` is what
  * openURL gives on web.
+ *
+ * WhatsApp sits at the end of the row but is not one of SOCIAL_ACCOUNTS: it is
+ * a chat with the team, not a profile, and the app's Settings screen reads that
+ * list too.
  */
+const SOCIAL_BUTTON = `w-10 h-10 rounded-full border border-white/[0.28] bg-white/[0.04] items-center justify-center hover:border-gold hover:bg-gold/[0.10] transition-all duration-200 ${FOCUS}`;
+
 function SocialRow() {
   return (
     <View className="flex-row items-center gap-3 mt-5">
@@ -169,12 +175,19 @@ function SocialRow() {
             // `aria-label` because the button has no text — a screen reader
             // otherwise announces three unlabelled buttons in a row.
             aria-label={`Yieldd on ${account.label}`}
-            className={`w-10 h-10 rounded-full border border-white/[0.28] bg-white/[0.04] items-center justify-center hover:border-gold hover:bg-gold/[0.10] transition-all duration-200 ${FOCUS}`}
+            className={SOCIAL_BUTTON}
           >
             <Icon size={17} color="#FFFFFF" />
           </Pressable>
         );
       })}
+      <Pressable
+        onPress={() => void Linking.openURL(COMPANY.whatsappUrl)}
+        aria-label="Chat with us on WhatsApp"
+        className={SOCIAL_BUTTON}
+      >
+        <WhatsAppIcon size={17} color="#FFFFFF" />
+      </Pressable>
     </View>
   );
 }
