@@ -162,6 +162,16 @@ export function ProfileIcon({ size = 20, color = '#5A6B87', strokeWidth = 1.75 }
   );
 }
 
+export function BuildingIcon({ size = 20, color = '#5A6B87', strokeWidth = 1.75 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M4 21V5a2 2 0 012-2h7a2 2 0 012 2v16" />
+      <Path d="M15 9h3a2 2 0 012 2v10" />
+      <Path d="M8 7h3M8 11h3M8 15h3" />
+    </Svg>
+  );
+}
+
 export function PlusIcon({ size = 16, color = '#F4B000', strokeWidth = 2.2 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">

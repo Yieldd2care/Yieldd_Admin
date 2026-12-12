@@ -1,5 +1,7 @@
+import type { ReactElement } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { BuildingIcon, ProfileIcon } from '../ui/icons';
 import { Typography } from '../ui/Typography';
 
 export type LeadFormTab = 'person' | 'company';
@@ -7,10 +9,6 @@ export type LeadFormTab = 'person' | 'company';
 interface Props {
   tab: LeadFormTab;
   onChange: (tab: LeadFormTab) => void;
-  /** Shown on the tab itself, so a rep can see a section has content without
-   *  opening it — the whole risk of hiding half a form behind a switch. */
-  personFilled?: number;
-  companyFilled?: number;
 }
 
 /**
@@ -26,24 +24,24 @@ interface Props {
  * that shape on the very first screen anyone sees. The colours differ only
  * because this one sits on a light background and that one sits on navy.
  *
- * The count is what makes hiding a section safe. Without it, a rep who filled
- * the company details and switched away has no way to tell, from this screen,
- * that anything is in there.
+ * Each tab carries its own glyph rather than a count of filled fields. A number
+ * on a tab reads as a quantity the rep has to act on; the head and the building
+ * just say which half of the form this is.
  */
-export function FormTabs({ tab, onChange, personFilled = 0, companyFilled = 0 }: Props) {
+export function FormTabs({ tab, onChange }: Props) {
   const isPerson = tab === 'person';
 
   return (
     <View className="flex-row gap-[3px] bg-surface rounded-full p-[4px]">
       <Tab
         label="Person info"
-        count={personFilled}
+        Icon={ProfileIcon}
         active={isPerson}
         onPress={() => onChange('person')}
       />
       <Tab
         label="Company info"
-        count={companyFilled}
+        Icon={BuildingIcon}
         active={!isPerson}
         onPress={() => onChange('company')}
       />
@@ -53,12 +51,12 @@ export function FormTabs({ tab, onChange, personFilled = 0, companyFilled = 0 }:
 
 function Tab({
   label,
-  count,
+  Icon,
   active,
   onPress,
 }: {
   label: string;
-  count: number;
+  Icon: (props: { size?: number; color?: string; strokeWidth?: number }) => ReactElement;
   active: boolean;
   onPress: () => void;
 }) {
@@ -67,7 +65,7 @@ function Tab({
       onPress={onPress}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      accessibilityLabel={count > 0 ? `${label}, ${count} filled in` : label}
+      accessibilityLabel={label}
       // Only the background and text colours change between the two states.
       // No shadow, no transform, no pseudo-class appearing on one branch only:
       // this control re-renders on every tap, and a class list that gains its
@@ -77,22 +75,12 @@ function Tab({
         active ? 'bg-gold' : 'bg-surface'
       }`}
     >
+      {/* The icon takes its colour from a prop, not a class, which keeps the
+          two branches' class lists identical — see the note above. */}
+      <Icon size={15} color={active ? '#0B132B' : '#5A6B87'} strokeWidth={1.9} />
       <Typography className={`text-[13px] font-bold ${active ? 'text-navy' : 'text-slate'}`}>
         {label}
       </Typography>
-      {count > 0 ? (
-        <View
-          className={`min-w-[18px] h-[18px] px-[5px] rounded-full items-center justify-center ${
-            active ? 'bg-navy' : 'bg-white'
-          }`}
-        >
-          <Typography
-            className={`text-[10.5px] font-bold ${active ? 'text-gold' : 'text-slate'}`}
-          >
-            {count}
-          </Typography>
-        </View>
-      ) : null}
     </Pressable>
   );
 }

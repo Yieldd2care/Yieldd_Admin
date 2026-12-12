@@ -39,8 +39,8 @@ import { canSaveLeadEdits, leadEditPatch, type LeadEditForm } from '../../../lib
  * a white rectangle across a blue background.
  *
  * One white card, and a tab to choose which half of the form is in it, fixes
- * all three at once. The counts on the tabs are what makes hiding a section
- * safe — see components/app/FormTabs.tsx.
+ * all three at once. Each tab is marked by its own glyph — a head, a building —
+ * rather than a count of filled fields; see components/app/FormTabs.tsx.
  */
 
 /** The surface the fields sit on. The floated labels paint this colour behind
@@ -58,16 +58,6 @@ const CARD = '#FFFFFF';
  */
 function listFrom(primary: string | undefined, extras: string[] | undefined): string[] {
   return [primary ?? '', ...(extras ?? [])];
-}
-
-/** How many of these actually hold something, for the tab badge. */
-function filledCount(...values: (string | string[])[]): number {
-  let n = 0;
-  for (const value of values) {
-    if (Array.isArray(value)) n += value.filter((v) => v.trim()).length;
-    else if (value.trim()) n += 1;
-  }
-  return n;
 }
 
 export default function EditLeadScreen() {
@@ -209,18 +199,7 @@ export default function EditLeadScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View className="bg-white rounded-[18px] border border-hairline px-4 pt-4 pb-5">
-            <FormTabs
-              tab={tab}
-              onChange={setTab}
-              personFilled={filledCount(name, phones, emails, designations, note)}
-              companyFilled={filledCount(
-                company,
-                companyLandline,
-                companyWebsite,
-                companyAddress,
-                branchAddress
-              )}
-            />
+            <FormTabs tab={tab} onChange={setTab} />
 
             {/*
               gap-[22px], not the old 10. The floated label rises out of the
