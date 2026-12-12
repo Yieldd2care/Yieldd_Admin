@@ -27,7 +27,7 @@ function rowToEvent(row: RowWithCounts): Event {
 // A row-level-security refusal arrives as a bare 42501 with the same wording
 // whatever the reason, so the *why* has to be reconstructed from what we know
 // about the caller. Getting this wrong is worse than saying nothing: telling an
-// admin on a Free plan that they lack permission sends them to support instead
+// admin whose free trial is used up that they lack permission sends them to support instead
 // of to the upgrade screen.
 // ---------------------------------------------------------------------------
 
@@ -40,7 +40,7 @@ export function describeEventWriteError(
   if (error.code === RLS_VIOLATION) {
     if (!context.isAdmin) return 'Only an admin can create or change events.';
     if (!context.isPro && context.hasActiveEvent) {
-      return 'Your free plan covers one active event. Close the current one or upgrade to run more than one at a time.';
+      return 'Your free trial is used up, so one event can be active at a time. Close the current one, or choose a plan to run more.';
     }
     return "You don't have permission to change this event.";
   }

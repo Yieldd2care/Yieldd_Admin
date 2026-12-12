@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 
 import { CameraIcon, CalendarIcon, HomeIcon, QrCodeIcon, SettingsIcon } from '../ui/icons';
+import { useEntitlement } from '../../hooks/useEntitlement';
 
 const TAB_ICON_SIZE = 24;
 
@@ -35,6 +36,21 @@ const TAB_ORDER = ['index', 'events', 'qr', 'profile'];
 export const TAB_BAR_HEIGHT = 68;
 
 export function TabBar({ state, navigation, insets }: BottomTabBarProps) {
+  /**
+   * The capture button, closed once the free trial is used up with no plan
+   * (decided 2026-12-12: stop new captures). Only on an answer the server gave
+   * in this session — never on a remembered one, so a rep in a hall with no
+   * signal is never stopped on a guess. Saved leads stay open either way.
+   */
+  const { entitlement, confirmed } = useEntitlement();
+  const openCapture = () => {
+    if (confirmed && entitlement?.status === 'trial_over') {
+      router.push('/(app)/(modals)/upgrade');
+      return;
+    }
+    router.push('/(app)/capture/camera');
+  };
+
   const visibleTabs = TAB_ORDER.map((name) => state.routes.find((r) => r.name === name)).filter(
     (r): r is (typeof state.routes)[number] => Boolean(r)
   );
@@ -67,7 +83,7 @@ export function TabBar({ state, navigation, insets }: BottomTabBarProps) {
     >
       {leftTabs.map(renderTab)}
       <Pressable
-        onPress={() => router.push('/(app)/capture/camera')}
+        onPress={openCapture}
         className="w-[70px] h-[70px] -mt-[26px] rounded-full bg-gold border-[5px] border-section items-center justify-center shadow-[0_10px_22px_rgba(244,176,0,0.4)] active:scale-95"
       >
         <CameraIcon size={38} strokeWidth={2} />

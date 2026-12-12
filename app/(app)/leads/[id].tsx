@@ -21,6 +21,7 @@ import { ProBadge } from '../../../components/app/ProLock';
 import { useProGate } from '../../../hooks/usePlan';
 import { useCardImages } from '../../../hooks/useCardImages';
 import { scanCardFromUrl } from '../../../lib/api/cardScan';
+import { patchFromScan } from '../../../lib/cardFill';
 import { summariseCompany } from '../../../lib/api/companySummary';
 import type { CustomFieldDef } from '../../../stores/useEventFieldsStore';
 import { formatDateRange } from '../../../lib/dates';
@@ -132,6 +133,13 @@ export default function LeadDetailScreen() {
     setRereading(false);
 
     if (!result.ok) {
+      if (result.planBlocked) {
+        Alert.alert("Card reading isn't included right now", result.message, [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'See plans', onPress: () => router.push('/(app)/(modals)/upgrade') },
+        ]);
+        return;
+      }
       Alert.alert("Couldn't read the card", result.message);
       return;
     }
@@ -143,37 +151,10 @@ export default function LeadDetailScreen() {
       return;
     }
 
-    const f = result.fields;
-    const fill = (current: string | undefined, next: string | null) =>
-      current?.trim() ? undefined : (next ?? undefined);
-
-    // The list form. Same rule - offer nothing where the lead already has
-    // something - and never a merge of the two, which would resurrect a
-    // number the rep had deleted.
-    const fillList = (current: string[] | undefined, next: string[]) =>
-      current && current.length > 0 ? undefined : (next.length > 0 ? next : undefined);
-
-    const patch = {
-      name: fill(lead.name, f.fullName),
-      company: fill(lead.company, f.company),
-      phone: fill(lead.phone, f.phone),
-      email: fill(lead.email, f.email),
-      designation: fill(lead.designation, f.designation),
-      extraPhones: fillList(lead.extraPhones, f.extraPhones),
-      extraEmails: fillList(lead.extraEmails, f.extraEmails),
-      extraDesignations: fillList(lead.extraDesignations, f.extraDesignations),
-      companyLandline: fill(lead.companyLandline, f.companyLandline),
-      companyWebsite: fill(lead.companyWebsite, f.companyWebsite),
-      companyAddress: fill(lead.companyAddress, f.companyAddress),
-      branchAddress: fill(lead.branchAddress, f.branchAddress),
-      extractionStatus: 'completed' as const,
-    };
-    // Drop the keys that had nothing to offer, so the patch writes only what
-    // actually moved - the rule lib/leadEdit.ts exists to enforce.
-    const trimmed = Object.fromEntries(
-      Object.entries(patch).filter(([, v]) => v !== undefined)
-    );
+    // Fills blanks only; the rep's own corrections always win (lib/cardFill.ts).
+    const trimmed = patchFromScan(lead, result.fields);
     useLeadsStore.getState().saveLeadEdits(lead.id, trimmed);
+    useLeadsStore.getState().markCardRead(lead.id);
   };
   const { data: event } = useEvent(lead?.eventId || undefined);
 

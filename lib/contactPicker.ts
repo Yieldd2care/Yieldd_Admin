@@ -139,7 +139,7 @@ export async function pickContact(): Promise<PickContactOutcome> {
      *      the app asks for no contacts permission. Done 2026-09-15 (PENDING
      *      #62), and rewritten again on 2026-09-17 when saving a lead turned
      *      out to need the same permission — see the Contacts bullet in
-     *      app/(web)/privacy.tsx, which is now the only description of both.
+     *      public/privacy.html, which is now the only description of both.
      *   2. Play treats contacts as a sensitive permission and will ask for a
      *      justification at review. The Data Safety form is still unfilled.
      *

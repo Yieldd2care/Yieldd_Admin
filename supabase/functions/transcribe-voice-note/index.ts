@@ -16,6 +16,7 @@
 //     to a rep.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { askAllowance, recordUse } from '../_shared/allowance.ts';
 
 const DEEPGRAM_API_KEY = Deno.env.get('DEEPGRAM_API_KEY');
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
@@ -118,6 +119,11 @@ Deno.serve(async (req) => {
     return jsonResponse({ status: 'completed', alreadyDone: true });
   }
 
+  // Asked BEFORE the row is marked processing: a refused note stays `pending`,
+  // and the app asks again once the organisation has a plan.
+  const grant = await askAllowance(req, 'transcription');
+  if (grant instanceof Response) return grant;
+
   await service
     .from('voice_notes')
     .update({ transcription_status: 'processing' })
@@ -139,6 +145,10 @@ Deno.serve(async (req) => {
       language: DEEPGRAM_LANGUAGE,
       smart_format: 'true',
       punctuate: 'true',
+      // Keeps the recording out of Deepgram's model-improvement programme, which
+      // includes requests unless each one opts out. The privacy policy
+      // (public/privacy.html) promises this; do not remove one without the other.
+      mip_opt_out: 'true',
     });
 
     const dgResponse = await fetch(`https://api.deepgram.com/v1/listen?${params}`, {
@@ -155,6 +165,9 @@ Deno.serve(async (req) => {
       await markFailed(service, voiceNoteId);
       return jsonResponse({ error: 'Transcription failed.', retryable: true }, 503);
     }
+
+    // Deepgram answered, so the minutes are billed.
+    await recordUse(grant, 'transcription');
 
     const dg = await dgResponse.json();
     const alternative = dg?.results?.channels?.[0]?.alternatives?.[0];

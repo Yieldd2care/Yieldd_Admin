@@ -34,17 +34,23 @@ const FAQS = [
     q: 'Does it work without network?',
     a: "Yes. Scanning, voice notes, and manual entry all work with no signal. Everything syncs when you're back online. You never wait for it.",
   },
+  // Prices exclude GST. Same numbers as public/terms.html and the plans in Play
+  // Console (pricing settled 2026-12-12); change them together.
   {
-    q: "What happens to my leads if I don't upgrade?",
-    a: "Nothing. We never delete your data. You keep capturing and you keep what you've captured. Export and voice notes are the parts that need Pro.",
+    q: 'Is there a free trial?',
+    a: 'Yes. Your first 50 leads are free, with every feature, no card needed. After that, capturing new leads needs a plan.',
   },
   {
-    q: 'Can I add more than 5 users?',
-    a: 'Yes, ₹6,000/year each.',
+    q: "What happens to my leads if I don't upgrade?",
+    a: "Nothing. We never delete your data. Every lead you captured stays in your account, and you can open, follow up and export them at any time.",
+  },
+  {
+    q: 'How much does it cost?',
+    a: '₹7,999 a year for the first user and ₹5,999 for each extra user, plus GST. Each user gets 2,500 leads a year. You buy and manage the plan in the Android app.',
   },
   {
     q: 'We only do two shows a year.',
-    a: "Message us. We'll work something out.",
+    a: 'Take the monthly plan for the months you exhibit: ₹1,999 a month for the first user, ₹1,499 for each extra, plus GST. Cancel any time in Google Play.',
   },
 ];
 

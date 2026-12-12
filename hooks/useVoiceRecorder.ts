@@ -113,7 +113,7 @@ export function useVoiceRecorder(existing?: Recording | null) {
   /**
    * The plan gate, asked before the microphone.
    *
-   * Deliberately first: a rep on the Free plan who has used their three notes
+   * Deliberately first: a rep whose free trial is used up, with no plan,
    * should meet that limit before they start talking, not after.
    */
   useEffect(() => {

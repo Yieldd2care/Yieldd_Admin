@@ -100,11 +100,64 @@ this table gets started until the launch queue above is clear.
 
 | # | Item | Waiting on |
 |---|---|---|
-| 11 | Pricing — app publishes the ₹10,000 sales-room price | Your decision on the number |
+| 11 | Pricing — app publishes the ₹10,000 sales-room price | **2026-12-12: ₹6,000, sold through Google Play billing, free trial = first 50 cards with every feature.** **Then settled 2026-12-12: all prices exclude GST. Yearly ₹7,999 first user + ₹5,999 (~₹6,000) per add-on user; monthly ₹1,999 + ₹1,499 (~₹1,500) per add-on user; add-on users get the same features and limits.** Source: Yieldd-Pricing-Monthly-and-Yearly.pdf at repo root |
 | ~~7~~ | ~~Password reset~~ | **DONE — merged, and verified live end to end 2026-09-21.** |
 | — | App Links | Android SHA-256 fingerprint + Apple Team ID |
-| — | EAS build | A Yieldd-owned Expo account (blocks Google sign-in testing) |
-| ~~27a~~ | ~~Play billing~~ | **DECIDED 2026-09-08 — sell on yieldd.co only. Not blocked any more; it is now code to remove.** |
+| ~~—~~ | ~~EAS build~~ | **Account done** — app.json is linked to `yieldds-team` (projectId `fe7b950a…`). This row was stale. |
+| — | Play Console | **Organization account "Growth Saga" created 2026-12-11**: D-U-N-S obtained, $25 fee paid. Login support@growthsaga.co; website growthsaga.co; trader declared. **All four verifications cleared 2026-12-11 — "Create app" is unlocked.** Next: create the app, first production build, upload, then the SHA-256 for App Links |
+| ~~27a~~ | ~~Play billing~~ | **DONE 2026-12-12 — Google Play billing built** (see "Play billing launch" below). The 2026-09-08 web-only decision is superseded. |
+
+### Play billing launch — built 2026-12-12
+
+**Decisions (2026-12-12):** Google Play billing; prices **+ GST**: yearly ₹7,999 first user + ₹5,999
+each extra, monthly ₹1,999 + ₹1,499; team sizes 1, 2, 3, 5, 10 (above 10 quoted); free trial =
+the organisation's **first 50 leads, every saved lead counts, every feature, one person**; after
+it, **no new captures** (saved leads stay readable and exportable); paid limits 2,500 leads per
+user per year / 400 per user per month; **only an admin buys**, the purchase is tied to the
+organisation (Google's obfuscated account id = organisation UUID), members join by invite.
+
+**Built and live on the server:** migrations `20261212100000` + `20261212110000`
+(`my_entitlement()`, `ai_allowance()`, `lead_usage`, `ai_usage`, `record_play_subscription()`);
+Edge Functions `play-verify`, `play-rtdn` (new) and `extract-card` (now requires sign-in),
+`transcribe-voice-note` (+ Deepgram `mip_opt_out`), `summarise-company` refuse AI spend with
+402 when the plan says no. Secret `PLAY_RTDN_TOKEN` set (value in `.env`).
+**In the app (needs the build):** plans screen, real confirmation screen, plan card, capture
+gate, retry of cards/voice notes captured while closed. Checks: `verify:entitlement` (live),
+`verify:play-billing`, `verify:legal-pages`, `verify:web-routes`.
+
+**Deliberate, do not "fix":** lead inserts and voice-note uploads are never refused by the plan
+(offline captures must not be stranded) — money is protected in the AI functions instead. The
+demo organisation is Pro by hand (no Play row) and is the only unlimited account. No real free
+organisation had more than 5 leads on 2026-12-12, so nobody was locked out by the switch.
+A card refused by the plan loses its back photo (only the front is ever uploaded).
+
+**Yours, in Play Console, in this order:**
+1. Payments profile (Setup → Payments profile): bank account and GST details.
+2. Create the app: **Yieldd**, App, **Free**.
+3. Upload the first build (I make it) to **Internal testing** — subscriptions can only be
+   created after a build with billing is uploaded.
+4. Monetize → Subscriptions → create product id **`yieldd_pro`** (permanent), then 10 base
+   plans, auto-renewing, IDs exactly: `yearly-1`, `yearly-2`, `yearly-3`, `yearly-5`,
+   `yearly-10` (billing period 1 year) and `monthly-1` … `monthly-10` (1 month). India
+   prices are entered **including GST** (₹7,999 + 18% = ₹9,439 for yearly-1, etc.).
+5. Setup → API access: a Google Cloud service account with **View financial data** and
+   **Manage orders and subscriptions**; enable the Google Play Android Developer API; download
+   its JSON key as `play-service-account.json` in the project root (gitignored). I then store
+   it as the `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` secret. Permissions can take up to a day.
+6. Monetization setup → Real-time developer notifications: a Pub/Sub topic with
+   `google-play-developer-notifications@system.gserviceaccount.com` as Publisher, and a push
+   subscription to `https://azpanagwuskruelbwtvb.supabase.co/functions/v1/play-rtdn?token=<PLAY_RTDN_TOKEN from .env>`.
+7. License testers (Setup → License testing) for test purchases on the internal track.
+8. App content: privacy policy https://www.yieldd.co/privacy, delete-account
+   https://www.yieldd.co/delete-account, Data safety (now also: purchase history, contacts —
+   READ_CONTACTS is in the manifest), app access (a trial account AND the demo account for
+   reviewers), content rating, target audience, trader status + terms https://www.yieldd.co/terms.
+
+**Known limits:** yearly 2/3/5/10-user plans and monthly 10-user (all over ₹15,000 with GST)
+need the payer's approval at each renewal under RBI rules — handled as grace/hold. A team-size
+change must be made from the Google account that bought. The web dashboard does not gate
+features by plan (unchanged). 25 Expo packages are a few patch versions behind SDK 57
+(`npx expo install --check`); not a build blocker.
 
 **Decisions taken 2026-09-15** — answers to the open questions on 37, 40, 43, 47, 52, 54 and 55.
 Recorded here because they were given in conversation and existed nowhere else.
@@ -182,14 +235,14 @@ links to these same pages, and the Play data safety form has to match them word 
 
 | Order | # | Correction | Status |
 |---|---|---|---|
-| 1 | 27a | Play billing — **decided 2026-09-08: sell on web only.** Strip purchase from the app | `[~]` **PARKED 2026-09-18 by the user — finish the app corrections first, then decide.** The 2026-09-08 choice is reopened: they said Google taking a cut is acceptable. See the note at the end of 27a |
-| 2 | 27b | /privacy, /terms, /delete-account must render without JavaScript | `[ ]` |
-| 3 | 27c | Deletion section — the link that renders as plain text | `[~]` sentence fixed 2026-09-08, anchor still not an `<a>` |
-| 4 | 27d | /delete-account — reachable, self-serve, and named in the data safety form | `[ ]` |
+| 1 | 27a | Play billing — **`[x]` BUILT 2026-12-12, Google Play billing** (see "Play billing launch"). Was: **REDECIDED 2026-12-12: Google Play billing, not web-only** (see #11). Superseded: **decided 2026-09-08: sell on web only.** Strip purchase from the app | `[~]` **PARKED 2026-09-18 by the user — finish the app corrections first, then decide.** The 2026-09-08 choice is reopened: they said Google taking a cut is acceptable. See the note at the end of 27a |
+| 2 | 27b | /privacy, /terms, /delete-account must render without JavaScript | `[x]` done 2026-12-12 — plain HTML in `public/`, rewrites in vercel.json; `npm run verify:legal-pages` |
+| 3 | 27c | Deletion section — the link that renders as plain text | `[x]` done 2026-12-12 — a real `<a href>` in public/privacy.html; footer links are real anchors too |
+| 4 | 27d | /delete-account — reachable, self-serve, and named in the data safety form | `[~]` page readable without JS 2026-12-12; **yours:** put https://www.yieldd.co/delete-account in the Data safety form |
 | 5 | 27e | Contacts, camera and microphone are never named in the policy | `[x]` done 2026-09-08 |
 | 6 | 27f | Two DPDP rights missing — withdraw consent, nominate | `[x]` done 2026-09-08 |
-| 7 | 27g | Terms promise export at any time; the pricing deck locks it behind Pro | `[ ]` |
-| 8 | 27h | Verify the no-training claim against the actual Anthropic/Deepgram plan | `[ ]` |
+| 7 | 27g | Terms promise export at any time; the pricing deck locks it behind Pro | `[x]` done 2026-12-12 — export stays free on every plan; terms now say so explicitly |
+| 8 | 27h | Verify the no-training claim against the actual Anthropic/Deepgram plan | `[x]` done 2026-12-12 — Anthropic: no training on API data by default. Deepgram DID include our audio until `mip_opt_out=true` was added to every request (deployed); privacy policy reworded to match |
 
 **Verified against the live site 2026-09-18, not against this file.** `origin/master` is at the
 same commit as the working branch, so yieldd.co is serving everything built so far. `curl` on all

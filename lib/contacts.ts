@@ -115,7 +115,7 @@ export async function saveLeadToContacts(input: ContactInput): Promise<SaveConta
      * iOS is deliberately left alone. Asking there would be a prompt that buys
      * the person nothing, on a platform that treats contacts as sensitive.
      *
-     * ⚠️ THE PUBLISHED PRIVACY POLICY IS PART OF THIS CHANGE. app/(web)/privacy.tsx
+     * ⚠️ THE PUBLISHED PRIVACY POLICY IS PART OF THIS CHANGE. public/privacy.html
      * said saving a lead "needs no permission at all", which stops being true
      * the moment this runs. It was rewritten in the same commit. Item #62 became
      * a release blocker by letting that gap open once already.

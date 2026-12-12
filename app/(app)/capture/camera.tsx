@@ -14,6 +14,7 @@ import { persistCapture, sweepOrphanedCaptures } from '../../../lib/captureFiles
 import { useCaptureDraftStore } from '../../../stores/useCaptureDraftStore';
 import { primeCaptureLocation } from '../../../lib/location';
 import { CaptureLocationNotice } from '../../../components/capture/CaptureLocationNotice';
+import { useEntitlement } from '../../../hooks/useEntitlement';
 
 /**
  * Gap kept between the control row and the bottom of the usable screen.
@@ -37,6 +38,11 @@ export default function CameraScreen() {
   const [captureError, setCaptureError] = useState<string | null>(null);
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const isProfileScan = mode === 'profile';
+  // A paid plan at its limit for the period: card reading is paused on the
+  // server, typing a lead in is not. Said up front rather than discovered
+  // after the photo. Only on an answer the server gave in this session.
+  const { entitlement, confirmed } = useEntitlement();
+  const readingPaused = !isProfileScan && confirmed && entitlement?.status === 'limit_reached';
 
   /**
    * One flag for both sources, and it has to cover every control.
@@ -389,6 +395,12 @@ export default function CameraScreen() {
         {captureError ? (
           <Typography className="text-[12px] text-[#FF9B9B] text-center max-w-[280px] leading-[1.45]">
             {captureError}
+          </Typography>
+        ) : null}
+        {readingPaused ? (
+          <Typography className="text-[12px] text-gold text-center max-w-[300px] leading-[1.45]">
+            Card reading is paused: this period&apos;s leads are used. A photo is kept and read when your plan renews,
+            or enter the details by hand.
           </Typography>
         ) : null}
 

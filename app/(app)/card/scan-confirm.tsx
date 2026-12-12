@@ -76,7 +76,8 @@ export default function ScanOwnCardConfirmScreen() {
     let cancelled = false;
 
     void (async () => {
-      const result = await scanCard(imageUri, backImageUri ?? undefined);
+      // Your own card, for your digital business card: never counts as a lead.
+      const result = await scanCard(imageUri, backImageUri ?? undefined, 'profile');
       if (cancelled) return;
 
       if (!result.ok) {

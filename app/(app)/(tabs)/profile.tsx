@@ -11,6 +11,8 @@ import { useSessionStore } from '../../../stores/useSessionStore';
 import { useTeam } from '../../../hooks/useTeam';
 import { useOrganization } from '../../../hooks/useOrganization';
 import { useProGate } from '../../../hooks/usePlan';
+import { useEntitlement } from '../../../hooks/useEntitlement';
+import { describePlan } from '../../../lib/planText';
 import { useTemplates } from '../../../hooks/useMessageTemplates';
 import { SyncStatusRow } from '../../../components/shared/SyncIndicator';
 import { TAB_BAR_HEIGHT } from '../../../components/app/TabBar';
@@ -83,7 +85,9 @@ export default function ProfileScreen() {
   // Was spelled out here, and was the only copy of the rule. Now that locks on
   // half a dozen screens ask the same question, it lives in one hook and this
   // screen reads it like everywhere else.
-  const { isPro, locked, gate } = useProGate();
+  const { lockedFor, gate } = useProGate();
+  const { entitlement } = useEntitlement();
+  const plan = entitlement ? describePlan(entitlement) : null;
   const seats = organization?.seats ?? 1;
   const companyCategory = organization?.category;
 
@@ -146,47 +150,43 @@ export default function ProfileScreen() {
         </View>
 
         {/*
-          Reads the organisation's real plan. This block used to say "Pro plan ·
-          Renews 12 Mar 2027 · ACTIVE" to everyone, including every Free account
-          — a renewal date for a subscription nobody had bought.
-
-          No renewal date is shown at all yet: it belongs to a `subscriptions`
-          row, and nothing writes one until the payment webhook exists (Phase
-          4.2). Showing the seat count instead is true today.
+          The organisation's real plan, as the server counts it (my_entitlement):
+          "Free trial · 12 of 50 free leads used", or "Pro · 5 users · 320 of
+          12,500 leads this year · renews …". Worded by lib/planText, so it
+          says the same as the plans screen.
         */}
-        <View className="flex-row items-center gap-3 rounded-2xl px-[18px] py-4 mt-[14px]" style={{ backgroundColor: '#0B132B' }}>
+        <Pressable
+          onPress={() => router.push('/(app)/(modals)/upgrade')}
+          className="flex-row items-center gap-3 rounded-2xl px-[18px] py-4 mt-[14px]"
+          style={{ backgroundColor: '#0B132B' }}
+        >
           <View className="flex-1">
             <Typography className="text-[13.5px] font-bold text-white">
-              {isPro ? 'Pro plan' : 'Free plan'}
+              {plan ? plan.title : 'Your plan'}
             </Typography>
-            <Typography className="text-[11.5px] text-white/[0.55] mt-[2px]">
-              {isPro
-                ? `${seats} ${seats === 1 ? 'seat' : 'seats'} · annual`
-                : '1 event · 100 leads · 3 voice notes'}
+            <Typography className="text-[11.5px] text-white/[0.55] mt-[2px]" style={{ lineHeight: 16 }}>
+              {plan ? plan.detail : `${seats} ${seats === 1 ? 'user' : 'users'}`}
             </Typography>
           </View>
-          {isPro ? (
+          {plan?.action === 'upgrade' ? (
+            <View className="bg-gold rounded-full px-[13px] py-[6px]">
+              <Typography className="text-[11px] font-extrabold text-navy">Upgrade</Typography>
+            </View>
+          ) : entitlement?.paid ? (
             <View className="bg-gold rounded-full px-[10px] py-[4px]">
               <Typography className="text-[10.5px] font-extrabold text-navy" style={{ letterSpacing: 0.4 }}>
-                ACTIVE
+                {plan?.attention ? 'ACTION' : 'ACTIVE'}
               </Typography>
             </View>
-          ) : (
-            <Pressable
-              onPress={() => router.push('/(app)/(modals)/upgrade')}
-              className="bg-gold rounded-full px-[13px] py-[6px]"
-            >
-              <Typography className="text-[11px] font-extrabold text-navy">Upgrade</Typography>
-            </Pressable>
-          )}
-        </View>
+          ) : null}
+        </Pressable>
 
         <SectionLabel>Account</SectionLabel>
         <Card>
           <Row
             icon={<UsersIcon size={15} />}
             label="Team"
-            locked={locked}
+            locked={lockedFor('team')}
             right={<Typography className="text-[12px] font-semibold text-slate">{activeMemberCount} members</Typography>}
             onPress={() => {
               if (gate('team')) router.push('/(app)/settings/team');
@@ -196,7 +196,7 @@ export default function ProfileScreen() {
             icon={<FileIcon color="#0B132B" />}
             label="Plan & billing"
             right={<ChevronRightIcon size={16} color="#97A3B8" strokeWidth={2} />}
-            onPress={() => Alert.alert('Plan & billing', "Plan & billing isn't wired up yet.")}
+            onPress={() => router.push('/(app)/(modals)/upgrade')}
             isLast
           />
         </Card>
@@ -331,7 +331,7 @@ export default function ProfileScreen() {
                   `Name: ${user?.name ?? '-'}\n` +
                   `Company: ${user?.company || '-'}\n` +
                   `Email: ${user?.email ?? '-'}\n` +
-                  `Plan: ${isPro ? 'Pro' : 'Free'}\n` +
+                  `Plan: ${plan ? `${plan.title} (${plan.detail})` : '-'}\n` +
                   `App version: ${APP_VERSION}\n`
               );
               if (!outcome.ok) {

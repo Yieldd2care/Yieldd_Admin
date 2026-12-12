@@ -65,11 +65,11 @@ function VoiceRecorderImpl({ variant, existing, onChange }: Props) {
   }
 
   /**
-   * The Free-plan cap.
+   * The free trial is used up and there is no plan (can_use_ai() said no).
    *
    * On the details screen this must NOT take over — the rep still has a card, a
-   * product photo and event fields to submit, and a plan limit on one optional
-   * extra is no reason to block the capture. So inline it is a compact row and
+   * product photo and event fields to submit, and a plan on one optional extra
+   * is no reason to block the capture. So inline it is a compact row and
    * everything around it stays usable.
    */
   if (rec.status === 'locked') {
@@ -78,34 +78,33 @@ function VoiceRecorderImpl({ variant, existing, onChange }: Props) {
         <MicIcon size={16} color="#8A6100" />
         <View className="flex-1">
           <Typography className="text-[13px] font-semibold text-navy">
-            You&rsquo;ve used your three voice notes
+            Voice notes need a plan
           </Typography>
           <Typography className="text-[11.5px] text-slate mt-[2px] leading-[1.45]">
-            Upgrade to record one on every lead.
+            Your 50 free leads are used.
           </Typography>
         </View>
         <Pressable
           onPress={() => router.push('/(app)/(modals)/upgrade')}
           className="bg-gold rounded-full px-4 py-2"
         >
-          <Typography className="text-[12.5px] font-bold text-navy">See Pro</Typography>
+          <Typography className="text-[12.5px] font-bold text-navy">See plans</Typography>
         </Pressable>
       </View>
     ) : (
       <View className="flex-1 items-center justify-center px-9 gap-4">
         <Typography className="text-[17px] font-extrabold text-navy text-center">
-          You&rsquo;ve used your three voice notes
+          Voice notes need a plan
         </Typography>
         <Typography className="text-[13.5px] text-slate text-center leading-[1.55]">
-          The free plan includes three, so you can hear what they sound like. Upgrade to record one
-          on every lead. Each gets a transcript and a summary you can read before you call
-          back.
+          Your 50 free leads are used. With a plan, every lead can have a voice note, each with a
+          transcript and a summary you can read before you call back.
         </Typography>
         <Pressable
           onPress={() => router.push('/(app)/(modals)/upgrade')}
           className="bg-gold rounded-full px-6 py-3 mt-2"
         >
-          <Typography className="text-[14px] font-bold text-navy">See Pro</Typography>
+          <Typography className="text-[14px] font-bold text-navy">See plans</Typography>
         </Pressable>
         <Pressable onPress={() => router.back()}>
           <Typography className="text-[13px] font-semibold text-slate">

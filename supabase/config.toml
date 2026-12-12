@@ -382,3 +382,10 @@ s3_region = "env(S3_REGION)"
 s3_access_key = "env(S3_ACCESS_KEY)"
 # Configures AWS_SECRET_ACCESS_KEY for S3 bucket
 s3_secret_key = "env(S3_SECRET_KEY)"
+
+# Google Play's real-time developer notifications arrive from Cloud Pub/Sub,
+# which cannot send a Supabase token. The function checks its own shared secret
+# (PLAY_RTDN_TOKEN in the push URL) instead. Every other function keeps the
+# default JWT check.
+[functions.play-rtdn]
+verify_jwt = false

@@ -22,6 +22,7 @@ import { useEventDraftStore } from '../stores/useEventDraftStore';
 import { useEventFieldsStore } from '../stores/useEventFieldsStore';
 import { useEventSelectionStore } from '../stores/useEventSelectionStore';
 import { useCompanyStore } from '../stores/useCompanyStore';
+import { useEntitlementStore } from '../stores/useEntitlementStore';
 import { discardAllCaptureFiles } from './captureFiles';
 import { ACCESS_REVOKED_KEY } from './accessNotice';
 
@@ -75,6 +76,7 @@ export async function clearLocalData(): Promise<void> {
     useEventSelectionStore.getState().selectEvents(null);
     // No reset action of its own, so it is set back to its initial state here.
     useCompanyStore.setState({ customCategories: [], selectedCategory: null });
+    useEntitlementStore.getState().clear();
   } catch (err) {
     if (__DEV__) console.warn('[localData] in-memory reset failed', err);
   }

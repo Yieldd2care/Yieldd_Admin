@@ -117,6 +117,10 @@ try {
   eq('  ...with the value stored', catRows?.[0]?.category, 'Machine Tools');
 
   // ---- 4. a rep joins ----
+  // The seat limit (20260910100000) refuses any invite on a one-seat plan, and
+  // the trial is for one person. Billing is not what is under test, so the
+  // seat is granted directly, as verify-deactivation does.
+  await adminSql(`update public.organizations set seats_purchased = 2 where id = '${orgId}';`);
   const { data: invite, error: inviteError } = await admin
     .from('invites')
     .insert({

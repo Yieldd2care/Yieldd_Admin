@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { router } from 'expo-router';
 
 import { Typography } from '../ui/Typography';
 import { MicIcon, PlayIcon } from '../ui/icons';
@@ -59,8 +60,14 @@ export function VoiceNoteCard({ note }: { note: VoiceNote }) {
 
   const retry = async () => {
     setRetrying(true);
-    await requestTranscription(note.id);
+    const { planBlocked, message } = await requestTranscription(note.id);
     setRetrying(false);
+    if (planBlocked) {
+      Alert.alert('Transcripts need a plan', message ?? 'Your 50 free leads are used.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'See plans', onPress: () => router.push('/(app)/(modals)/upgrade') },
+      ]);
+    }
   };
 
   return (

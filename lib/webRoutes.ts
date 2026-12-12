@@ -38,8 +38,16 @@ const EXACT: Record<string, string> = {
   '/settings/export': '/(dash)/export',
   '/settings/email-template': '/(dash)/templates',
   '/settings/whatsapp-template': '/(dash)/templates',
-  '/settings/delete-account': '/(web)/delete-account',
+  // A site page, not a route: see SITE_PAGES.
+  '/settings/delete-account': '/delete-account',
 };
+
+/**
+ * Pages served as plain HTML from public/ (vercel.json rewrites them), because
+ * they must read with JavaScript off. The router has no route for them, so a
+ * redirect to one has to load the page rather than navigate to it.
+ */
+export const SITE_PAGES: ReadonlySet<string> = new Set(['/privacy', '/terms', '/delete-account']);
 
 /**
  * Patterns with an id in them. The dashboard's create-event route is one page

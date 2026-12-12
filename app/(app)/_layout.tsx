@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -10,7 +10,25 @@ import { NavyGlowBackdrop } from '../../components/app/NavyGlowBackdrop';
 import { useSessionStore } from '../../stores/useSessionStore';
 import { useLeadsSync } from '../../hooks/useLeadsSync';
 import { profileNeedsCompletion } from '../../types/session';
-import { webRedirectFor } from '../../lib/webRoutes';
+import { SITE_PAGES, webRedirectFor } from '../../lib/webRoutes';
+import { useEntitlementSync } from '../../hooks/useEntitlement';
+import { usePlayPurchases } from '../../hooks/usePlayPurchases';
+import { useLeadsStore } from '../../stores/useLeadsStore';
+
+/** Stable across renders, so the sync hook's effect does not re-fire on each one. */
+const retryPlanBlocked = () => void useLeadsStore.getState().retryPlanBlocked();
+
+/**
+ * A plain-HTML site page (public/delete-account.html and friends) is not a
+ * route, so <Redirect> would land on Not Found. Load it as a page instead.
+ * Web only: webRedirectFor never returns anything on native.
+ */
+function LoadSitePage({ path }: { path: string }) {
+  useEffect(() => {
+    window.location.replace(path);
+  }, [path]);
+  return null;
+}
 
 /**
  * Shown when the session is valid but the profile could not be loaded.
@@ -70,6 +88,12 @@ export default function AppLayout() {
   // Before the guards below, because a hook cannot sit after an early return.
   // It no-ops until there is a signed-in user.
   useLeadsSync();
+  // The plan: re-asked on every return to the app, and when card reading
+  // reopens, this device's captures from a closed spell are read after all.
+  useEntitlementSync(retryPlanBlocked);
+  // Google Play purchases finishing — including ones that complete while the
+  // app is closed. Admins on Android only; a no-op everywhere else.
+  usePlayPurchases();
 
   // The root layout already holds the splash until this is false, but a guard
   // that redirects on a not-yet-known session is exactly how a logged-in user
@@ -97,6 +121,7 @@ export default function AppLayout() {
   // screens, the payment return URLs and anything needing a camera stay where
   // they are. See lib/webRoutes.ts.
   const webRoute = webRedirectFor(pathname);
+  if (webRoute && SITE_PAGES.has(webRoute)) return <LoadSitePage path={webRoute} />;
   if (webRoute) return <Redirect href={webRoute as never} />;
 
   return <Stack screenOptions={{ headerShown: false }} />;

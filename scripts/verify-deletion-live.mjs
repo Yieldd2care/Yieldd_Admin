@@ -193,6 +193,10 @@ try {
     .select()
     .single();
 
+  // The seat limit (20260910100000) refuses any invite on a one-seat plan;
+  // this test needs a rep and a second admin. Seats granted directly, as
+  // verify-deactivation does — billing is not what is under test.
+  await adminSql(`update public.organizations set seats_purchased = 3 where id = '${teamOrg}';`);
   const { data: repInvite } = await owner.client
     .from('invites')
     .insert({

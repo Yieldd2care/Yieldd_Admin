@@ -135,7 +135,8 @@
         {
           "style": "light"
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "owner": "yieldds-team",
     "extra": {

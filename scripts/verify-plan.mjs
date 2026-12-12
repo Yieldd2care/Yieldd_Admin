@@ -50,18 +50,10 @@ const mark = (pass, name) => {
 };
 
 // --- reading the plan -----------------------------------------------------
-// The organisation is the authority. The copy on the profile is a snapshot
-// taken at sign-in, so an upgrade bought on the website lands on the
-// organisation first and the profile stays stale until the next refresh.
-mark(m.isProPlan('pro', 'free') === true, 'the organisation wins over a stale profile');
-mark(m.isProPlan('free', 'pro') === false, '  ...in both directions');
-mark(m.isProPlan(undefined, 'pro') === true, 'the profile is used when the org has not loaded');
-mark(m.isProPlan(null, 'pro') === true, '  ...whether it is undefined or null');
-mark(m.isProPlan(undefined, undefined) === false, 'knowing nothing means Free, not Pro');
-mark(m.isProPlan('', '') === false, '  ...and so does an empty tier');
-// Free is the safe direction to be wrong in: it shows an explanation, where
-// the other way round hands out a paid feature and no one finds out.
-mark(m.isProPlan('Pro', undefined) === false, 'the tier is matched exactly, not loosely');
+// No longer decided here. Since 2026-12-12 the server decides (my_entitlement,
+// checked by verify:entitlement) and hooks/usePlan.ts reads its answer; this
+// file only names the paid features.
+mark(typeof m.isProPlan === 'undefined', 'lib/plan no longer guesses the plan from a column');
 
 // --- what is in the catalogue --------------------------------------------
 const ids = Object.keys(m.PRO_FEATURES);
@@ -91,12 +83,8 @@ for (const id of ids) {
   const f = m.PRO_FEATURES[id];
   mark(typeof f.title === 'string' && f.title.trim().length > 0, `${id} has a title`);
   mark(typeof f.what === 'string' && f.what.trim().length > 10, `  ...and says what it does`);
-  // Never left empty. A lock that only says "no" is the version reps hate;
-  // saying what they can do today is what makes it an explanation.
-  mark(
-    typeof f.insteadOnFree === 'string' && f.insteadOnFree.trim().length > 10,
-    `  ...and what to do instead on Free`
-  );
+  // The sheet is the plans screen now; it says what the feature does and
+  // offers the plans, so there is no separate "instead on Free" line.
 }
 
 // --- an id that is not in the catalogue ----------------------------------
@@ -108,18 +96,14 @@ mark(m.proFeature(undefined) === null, '  ...and so does a missing one');
 
 // --- no price, no purchase ------------------------------------------------
 const copy = Object.values(m.PRO_FEATURES)
-  .flatMap((f) => [f.title, f.what, f.insteadOnFree])
+  .flatMap((f) => [f.title, f.what])
   .join(' ');
 
 mark(!/\d[\d,]{2,}/.test(copy), 'no price figure appears in the catalogue');
 mark(!/₹|&#8377;|Rs\.?\s*\d/i.test(copy), '  ...nor a rupee amount in any spelling');
 mark(
   !/\b(buy|purchase|pay|checkout|upi|subscribe)\b/i.test(copy),
-  'no wording that promises a way to pay inside the app'
-);
-mark(
-  typeof m.PRO_SITE_URL === 'string' && m.PRO_SITE_URL.startsWith('https://'),
-  'the site link is https'
+  'the catalogue names features, never a way to pay (the plans screen does that, with Play prices)'
 );
 mark(
   typeof m.PRO_CONTACT_EMAIL === 'string' && m.PRO_CONTACT_EMAIL.includes('@'),

@@ -1,3 +1,4 @@
+import type { ComponentProps, ComponentType } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
@@ -54,10 +55,21 @@ const SECTION_TARGETS: Record<string, string> = {
  */
 const LINK_TARGETS: Record<string, string> = {
   'Sign in': '/(auth)',
-  'Privacy policy': '/privacy',
-  'Terms of use': '/terms',
   'Book a demo': DEMO_BOOKING_URL,
 };
+
+/**
+ * The legal pages are plain HTML files in public/, not routes of this app (they
+ * have to read with JavaScript off). So they are real anchors that load the page,
+ * never router.push — the router has no such route and would show Not Found.
+ */
+const PAGE_TARGETS: Record<string, string> = {
+  'Privacy policy': '/privacy',
+  'Terms of use': '/terms',
+};
+
+/** react-native-web renders a Text with `href` as a real `<a>`; RN's types omit the prop. */
+const AnchorText = Text as unknown as ComponentType<ComponentProps<typeof Text> & { href: string }>;
 
 /** An outside page opens in a new tab; our own pages stay in this one. */
 function openTarget(target: string) {
@@ -71,6 +83,18 @@ function openTarget(target: string) {
 const BODY = '[font-family:Figtree,system-ui,sans-serif]';
 
 function FooterLink({ label, onNavigate }: { label: string; onNavigate: (key: string) => void }) {
+  const page = PAGE_TARGETS[label];
+  if (page) {
+    return (
+      <AnchorText
+        href={page}
+        className={`${BODY} ${FOCUS} text-[14px] text-white/[0.70] hover:text-white transition-colors duration-200`}
+      >
+        {label}
+      </AnchorText>
+    );
+  }
+
   const section = SECTION_TARGETS[label];
   const target = LINK_TARGETS[label];
   const onPress = section

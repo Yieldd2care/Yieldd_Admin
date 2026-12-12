@@ -39,9 +39,22 @@ export type ScannedCard = {
   extraDesignations: string[];
 };
 
+/**
+ * `planBlocked` marks a refusal by the plan (402 from extract-card: the free
+ * trial is used up, or a paid plan's lead limit for the period). Not a failure
+ * of the card or the network, and not final: the lead keeps its photo and is
+ * read again once the organisation has room (useEntitlementSync).
+ */
 export type ScanResult =
   | { ok: true; fields: ScannedCard; read: boolean }
-  | { ok: false; message: string; retryable: boolean };
+  | { ok: false; message: string; retryable: boolean; planBlocked?: boolean };
+
+/**
+ * Whose card it is. A lead counts towards the trial and the plan's limit; your
+ * own card, read for your digital business card, does not (it has its own
+ * small cap on the server).
+ */
+export type ScanPurpose = 'lead' | 'profile';
 
 type FunctionFields = {
   full_name: string | null;
@@ -81,6 +94,7 @@ async function messageFromResponse(error: unknown): Promise<ScanResult | null> {
     return {
       ok: false,
       message: body.error,
+      planBlocked: response.status === 402,
       // The function sets this itself on the replies that have an opinion. For
       // the rest, a 429 or a 5xx is worth another go and a 4xx is not.
       retryable:
@@ -105,7 +119,11 @@ async function messageFromResponse(error: unknown): Promise<ScanResult | null> {
  * A back photo that cannot be read is dropped rather than failing the scan: the
  * front is the half that carries the name and the number.
  */
-export async function scanCard(imageUri: string, backImageUri?: string): Promise<ScanResult> {
+export async function scanCard(
+  imageUri: string,
+  backImageUri?: string,
+  purpose: ScanPurpose = 'lead'
+): Promise<ScanResult> {
   let base64: string;
   try {
     base64 = await readAsBase64(imageUri);
@@ -122,7 +140,7 @@ export async function scanCard(imageUri: string, backImageUri?: string): Promise
     }
   }
 
-  return await requestExtraction(base64, backBase64);
+  return await requestExtraction(base64, backBase64, purpose);
 }
 
 /**
@@ -134,7 +152,11 @@ export async function scanCard(imageUri: string, backImageUri?: string): Promise
  * copies of the `error.context` unwrapping below — the subtle part, and the one
  * that already had to be fixed once.
  */
-async function requestExtraction(base64: string, backBase64?: string): Promise<ScanResult> {
+async function requestExtraction(
+  base64: string,
+  backBase64: string | undefined,
+  purpose: ScanPurpose
+): Promise<ScanResult> {
   const { data, error } = await supabase.functions.invoke<{
     fields?: FunctionFields;
     read?: boolean;
@@ -145,6 +167,7 @@ async function requestExtraction(base64: string, backBase64?: string): Promise<S
       image_base64: base64,
       ...(backBase64 ? { back_image_base64: backBase64 } : {}),
       mime_type: 'image/jpeg',
+      purpose,
     },
   });
 
@@ -214,7 +237,7 @@ async function requestExtraction(base64: string, backBase64?: string): Promise<S
  * amendments to improve a retry nobody may ever press is the wrong trade, and
  * the first attempt — the one that had both sides — already happened.
  */
-export async function scanCardFromUrl(url: string): Promise<ScanResult> {
+export async function scanCardFromUrl(url: string, purpose: ScanPurpose = 'lead'): Promise<ScanResult> {
   let base64: string;
   try {
     base64 = await readRemoteAsBase64(url);
@@ -223,5 +246,5 @@ export async function scanCardFromUrl(url: string): Promise<ScanResult> {
     // failure against the bucket, so it is worth trying again.
     return { ok: false, message: "Couldn't fetch the card photo.", retryable: true };
   }
-  return await requestExtraction(base64);
+  return await requestExtraction(base64, undefined, purpose);
 }

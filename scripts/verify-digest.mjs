@@ -115,7 +115,9 @@ try {
     { status: 'won', deal: 1500000, follow: yesterday }, // won AND overdue: not pending
     { status: 'new', deal: null, follow: yesterday },
     { status: 'contacted', deal: null, follow: yesterday },
-    { status: 'qualified', deal: null, follow: yesterday },
+    // A qualified lead must carry its expected value (leads_qualified_requires_value,
+    // 20260902140000). It is not won, so it changes none of the totals below.
+    { status: 'qualified', deal: 800000, follow: yesterday },
     { status: 'new', deal: null, follow: nextWeek }, // future: not pending
     { status: 'lost', deal: 500000, follow: yesterday }, // lost: not pending, not won
     { status: 'new', deal: null, follow: null },

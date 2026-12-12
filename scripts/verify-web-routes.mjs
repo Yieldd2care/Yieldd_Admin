@@ -18,6 +18,7 @@ import { createRequire } from 'node:module';
 
 const out = mkdtempSync(join(tmpdir(), 'yieldd-webroutes-'));
 let webRedirectFor;
+let SITE_PAGES;
 try {
   execFileSync(
     process.execPath,
@@ -54,7 +55,7 @@ try {
     loaded: true,
     exports: { Platform: { OS: 'web' } },
   };
-  ({ webRedirectFor } = require_(join(out, 'lib', 'webRoutes.js')));
+  ({ webRedirectFor, SITE_PAGES } = require_(join(out, "lib", "webRoutes.js")));
 } catch (err) {
   console.error('could not compile lib/webRoutes.ts');
   console.error(err.stdout?.toString() || err.message);
@@ -99,7 +100,9 @@ eq('team settings', webRedirectFor('/settings/team'), '/(dash)/team');
 eq('both template screens land on one',
   webRedirectFor('/settings/whatsapp-template'), '/(dash)/templates');
 eq('delete-account goes to the public page',
-  webRedirectFor('/settings/delete-account'), '/(web)/delete-account');
+  webRedirectFor('/settings/delete-account'), '/delete-account');
+eq('and that page is loaded, not routed (it is plain HTML in public/)',
+  SITE_PAGES.has('/delete-account'), true);
 eq('the QR tab now has a dashboard equivalent', webRedirectFor('/qr'), '/(dash)/card');
 
 // --- what must NOT move. These are the dangerous ones. --------------------
@@ -128,8 +131,23 @@ eq('custom fields stay', webRedirectFor('/events/abc-123/fields'), null);
 eq('an unknown path is left alone', webRedirectFor('/something/nobody/added'), null);
 
 // --- shape ----------------------------------------------------------------
-eq('a redirect always names a group, so expo-router can resolve it',
-  ['/(dash)', '/(web)'].some((g) => (webRedirectFor('/leads') ?? '').startsWith(g)), true);
+// Every redirect either names a group (so expo-router can resolve it) or is a
+// plain-HTML site page (which the layout loads rather than routes). Anything
+// else would land on Not Found. Checked across every path exercised above,
+// not one sample.
+const everyPath = [
+  '/', '/leads', '/events', '/profile', '/qr', '/follow-ups', '/events/reports',
+  '/settings/team', '/settings/export', '/settings/email-template',
+  '/settings/whatsapp-template', '/settings/delete-account', '/events/new/cost',
+  '/leads/lead-1', '/events/abc-123/roi', '/events/abc-123/edit',
+  '/events/abc-123/dashboard', '/events/abc-123/export', '/events/abc-123/templates',
+];
+const unresolvable = everyPath.filter((p) => {
+  const to = webRedirectFor(p);
+  if (to === null) return false;
+  return !(['/(dash)', '/(web)'].some((g) => to.startsWith(g)) || SITE_PAGES.has(to));
+});
+eq('every redirect names a group or is a site page', unresolvable.join(', '), '');
 
 rmSync(out, { recursive: true, force: true });
 console.log(failures === 0 ? '\nall checks passed' : `\n${failures} failed`);

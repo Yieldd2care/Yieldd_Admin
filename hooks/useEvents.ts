@@ -16,6 +16,7 @@ import { useCurrentEventStore } from '../stores/useCurrentEventStore';
 import { useEventSelectionStore } from '../stores/useEventSelectionStore';
 import { useLeadScopeStore } from '../stores/useLeadScopeStore';
 import type { Event } from '../types/event';
+import { useIsPro } from './usePlan';
 
 export const eventKeys = {
   all: ['events'] as const,
@@ -191,12 +192,14 @@ export function useLeadScope(): {
  * reconstructed here from things the client already knows.
  */
 export function useEventWriteContext(): EventWriteContext {
+  const isPro = useIsPro();
   const user = useSessionStore((s) => s.user);
   const { data } = useEvents();
 
   return {
     isAdmin: user?.role === 'admin',
-    isPro: user?.planTier === 'pro',
+    // The same rule the database applies (is_pro_user): open during the trial.
+    isPro,
     // Counts the stored status, exactly as active_event_count() does.
     hasActiveEvent: Boolean(
       data?.some((e) => e.storedStatus === 'upcoming' || e.storedStatus === 'live')

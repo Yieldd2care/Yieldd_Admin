@@ -6,7 +6,7 @@
  * Creates a throwaway organisation, attaches a real recording to a lead in the
  * order the storage policy demands, runs the deployed `transcribe-voice-note`
  * function, and checks the transcript and summary that come back. Also proves
- * the Free plan's three-note limit actually bites, and that a rep cannot reach
+ * a recording is accepted at upload whatever the plan (the plan governs transcription), and that a rep cannot reach
  * another organisation's audio. Deletes everything it made.
  *
  * The fixture is speech synthesised by Windows TTS (see fixtures/README), so
@@ -151,19 +151,18 @@ try {
   });
   eq('a repeat call is a no-op rather than a second transcription', again.alreadyDone, true);
 
-  // ---- the Free plan's three-note limit ----
-  for (let i = 2; i <= 3; i++) {
+  // ---- no per-note limit any more ----
+  // The old Free plan stopped at three notes, inside the INSERT policy — which
+  // is what made sync throw away a recording already made. Since
+  // 20261212110000 a recording is never refused on upload; the plan governs
+  // transcription instead (verify:entitlement covers that refusal).
+  for (let i = 2; i <= 4; i++) {
     const id = randomUUID();
     const { error: e } = await supabase.from('voice_notes').insert({
       id, lead_id: leadId, recorded_by: userId, audio_path: `${orgId}/${id}.wav`, duration_seconds: 5,
     });
-    eq(`voice note ${i} of 3 is allowed on the free plan`, e, null);
+    eq(`voice note ${i} is accepted during the trial`, e, null);
   }
-  const fourth = await supabase.from('voice_notes').insert({
-    id: randomUUID(), lead_id: leadId, recorded_by: userId,
-    audio_path: `${orgId}/${randomUUID()}.wav`, duration_seconds: 5,
-  });
-  eq('the fourth is refused on the free plan', fourth.error?.code, '42501');
 
   // ---- another organisation cannot reach the audio ----
   const outsider = createClient(URL_, ANON, {

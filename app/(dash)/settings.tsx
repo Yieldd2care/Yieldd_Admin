@@ -9,6 +9,8 @@ import { useSessionStore } from '../../stores/useSessionStore';
 import { useOrganization, useUpdateOrganization } from '../../hooks/useOrganization';
 import { PREDEFINED_CATEGORIES, useCompanyStore } from '../../stores/useCompanyStore';
 import { formatPhone, isValidPhone } from '../../lib/phone';
+import { useEntitlement } from '../../hooks/useEntitlement';
+import { describePlan } from '../../lib/planText';
 
 /**
  * Settings, editable.
@@ -101,6 +103,8 @@ export default function DashSettings() {
   const user = useSessionStore((s) => s.user);
   const updateProfile = useSessionStore((s) => s.updateProfile);
   const { data: org } = useOrganization();
+  const { entitlement } = useEntitlement();
+  const plan = entitlement ? describePlan(entitlement) : null;
   const updateOrganization = useUpdateOrganization();
 
   const customCategories = useCompanyStore((s) => s.customCategories);
@@ -280,10 +284,15 @@ export default function DashSettings() {
                 <View className="mt-[6px] flex-row">
                   <View className="rounded-full px-[10px] py-[4px]" style={{ backgroundColor: '#FFF6E0' }}>
                     <Typography className="text-[11px] font-bold" style={{ color: '#8A6100' }}>
-                      {(org?.planTier ?? user?.planTier) === 'pro' ? 'Pro' : 'Free'}
+                      {plan ? plan.title : '-'}
                     </Typography>
                   </View>
                 </View>
+                {plan ? (
+                  <Typography className="text-[12px] text-slate leading-[1.5] mt-2">
+                    {plan.detail}. Plans are bought and changed in the Yieldd Android app, by an admin.
+                  </Typography>
+                ) : null}
               </View>
               {orgSaved ? <Notice tone="ok">Company details saved.</Notice> : null}
               {!isAdmin ? (

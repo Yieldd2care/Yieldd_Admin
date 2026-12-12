@@ -17,11 +17,13 @@ import {
   cardImagePath,
   extraPhotoPath,
   removeObjects,
+  signedUrl,
   uploadCardImage,
   uploadExtraPhoto,
 } from '../lib/api/storage';
 import { claimCaptureFiles, discardCaptureFiles } from '../lib/captureFiles';
-import { scanCard } from '../lib/api/cardScan';
+import { scanCard, scanCardFromUrl } from '../lib/api/cardScan';
+import { patchFromScan } from '../lib/cardFill';
 import { isOnline } from '../lib/connectivity';
 import { currentCaptureFix, settledCaptureLocation } from '../lib/location';
 import { deleteLead, findDuplicateLead, type DuplicateMatch } from '../lib/api/leads';
@@ -30,6 +32,7 @@ import { attachVoiceNote, fetchVoiceNotes, requestTranscription } from '../lib/a
 import { queryClient } from '../lib/queryClient';
 import { eventKeys } from '../hooks/useEvents';
 import { statsKeys } from '../hooks/useEventStats';
+import { ENTITLEMENT_KEY } from '../hooks/useEntitlement';
 
 /**
  * Tells the event list and the ROI numbers that a lead has landed.
@@ -49,6 +52,8 @@ import { statsKeys } from '../hooks/useEventStats';
 function eventCountsChanged() {
   void queryClient.invalidateQueries({ queryKey: eventKeys.all });
   void queryClient.invalidateQueries({ queryKey: statsKeys.all });
+  // Every lead saved counts towards the trial or the plan's limit.
+  void queryClient.invalidateQueries({ queryKey: ENTITLEMENT_KEY });
 }
 
 /**
@@ -82,6 +87,9 @@ function eventCountsChanged() {
  * early means a lead arrives blank and can be re-read later with one tap.
  */
 const MAX_EXTRACTION_ATTEMPTS = 3;
+
+/** One re-read pass at a time: it is started from several places (foreground, reconnect, purchase). */
+let retryingPlanBlocked = false;
 
 export type SyncStatus = 'draft' | 'synced';
 
@@ -139,6 +147,20 @@ export type StoredLead = Lead & {
    * stays `pending`, which is what the "Read the card again" action picks up.
    */
   extractionAttempts?: number;
+  /**
+   * The card was not read because the plan was closed when the drain reached
+   * it — captured offline as the free trial ran out, or at a paid plan's limit.
+   * Device-only. The lead still saves (with its photo); `retryPlanBlocked` reads
+   * it once the organisation has room again. Only the device that captured it
+   * holds the flag, so only that device re-reads it — never a colleague's.
+   */
+  planBlocked?: boolean;
+  /**
+   * A voice note on this lead whose transcription the plan refused. The note
+   * itself is saved and playable; `retryPlanBlocked` asks for the transcript
+   * once there is a plan. Device-only, like `planBlocked`.
+   */
+  planBlockedVoiceNoteId?: string;
   /**
    * Who this lead duplicates, in full — device-only, never a column.
    *
@@ -277,6 +299,14 @@ type LeadsState = {
     leadId: string,
     currentUserId?: string
   ) => Promise<{ ok: boolean; message?: string }>;
+  /** Clears the "waiting on the plan" marks once a card has been read. */
+  markCardRead: (leadId: string) => void;
+  /**
+   * Reads the cards, and asks for the transcripts, that this device captured
+   * while the plan was closed. Called when card reading reopens
+   * (useEntitlementSync). Stops at the first refusal: the plan is still closed.
+   */
+  retryPlanBlocked: () => Promise<void>;
   /** Wipes the cache — called on sign-out so the next account starts clean. */
   clear: () => void;
 };
@@ -417,6 +447,9 @@ export const useLeadsStore = create<LeadsState>()(
                 localVoiceUri: local?.localVoiceUri,
                 extractionAttempts: local?.extractionAttempts,
                 extractionError: local?.extractionError,
+                // Device-only "waiting on the plan" marks (see StoredLead).
+                planBlocked: local?.planBlocked,
+                planBlockedVoiceNoteId: local?.planBlockedVoiceNoteId,
                 voiceDurationSeconds: local?.voiceDurationSeconds,
                 voiceExtension: local?.voiceExtension,
                 voiceError: local?.voiceError,
@@ -838,6 +871,30 @@ export const useLeadsStore = create<LeadsState>()(
                       : l
                   ),
                 }));
+              } else if (result.planBlocked) {
+                /**
+                 * The plan said no, not the card or the network.
+                 *
+                 * Not `failed` — nothing is wrong with the photo — and no
+                 * attempt is spent: retrying now changes nothing until the plan
+                 * does. The lead still inserts below with its photo, marked as
+                 * waiting, and `retryPlanBlocked` reads it once there is room.
+                 * The back of the card is lost here, as on every path past
+                 * this point: only the front is ever uploaded.
+                 */
+                set((state) => ({
+                  leads: state.leads.map((l) =>
+                    l.id === lead.id
+                      ? {
+                          ...l,
+                          extractionStatus: 'pending',
+                          extractionError: result.message,
+                          planBlocked: true,
+                          localBackImageUri: undefined,
+                        }
+                      : l
+                  ),
+                }));
               } else if (!result.retryable || attempts + 1 >= MAX_EXTRACTION_ATTEMPTS) {
                 /**
                  * Give up reading, but never give up the lead.
@@ -1044,7 +1101,17 @@ export const useLeadsStore = create<LeadsState>()(
               });
 
               if (outcome.ok) {
-                void requestTranscription(outcome.voiceNote.id);
+                const voiceNoteId = outcome.voiceNote.id;
+                void requestTranscription(voiceNoteId).then(({ planBlocked }) => {
+                  // Recorded during the trial, synced after it ran out: kept,
+                  // playable, and transcribed once there is a plan.
+                  if (!planBlocked) return;
+                  set((state) => ({
+                    leads: state.leads.map((l) =>
+                      l.id === lead.id ? { ...l, planBlockedVoiceNoteId: voiceNoteId } : l
+                    ),
+                  }));
+                });
                 // The server's needs_note and with_voice_note both just moved.
                 statsChanged = true;
                 set((state) => ({
@@ -1060,9 +1127,10 @@ export const useLeadsStore = create<LeadsState>()(
                       : l
                   ),
                 }));
-              } else if (outcome.reason === 'limit' || outcome.reason === 'file') {
-                // No amount of retrying gets past a plan limit or a file the
-                // OS has cleared. The lead keeps everything else, and the
+              } else if (outcome.reason === 'refused' || outcome.reason === 'file') {
+                // No amount of retrying gets past an account that changed
+                // underneath, or a file the OS has cleared. (The plan never
+                // refuses a recording any more.) The lead keeps everything else, and the
                 // microphone icon comes off so it does not promise audio that
                 // is not there.
                 set((state) => ({
@@ -1244,6 +1312,56 @@ export const useLeadsStore = create<LeadsState>()(
         eventCountsChanged();
 
         return { ok: true };
+      },
+
+      markCardRead: (leadId) =>
+        set((state) => ({
+          leads: state.leads.map((l) =>
+            l.id === leadId ? { ...l, planBlocked: undefined, extractionError: undefined } : l
+          ),
+        })),
+
+      retryPlanBlocked: async () => {
+        if (retryingPlanBlocked) return;
+        retryingPlanBlocked = true;
+        try {
+          // Only rows that reached the server: the card photo has to be in the
+          // bucket to be read from there, and the voice note row has to exist.
+          const waiting = get().leads.filter(
+            (l) => l.syncStatus === 'synced' && (l.planBlocked || l.planBlockedVoiceNoteId)
+          );
+          for (const lead of waiting) {
+            if (lead.planBlockedVoiceNoteId) {
+              const { planBlocked } = await requestTranscription(lead.planBlockedVoiceNoteId);
+              if (planBlocked) return; // still closed; nothing further will pass either
+              set((state) => ({
+                leads: state.leads.map((l) =>
+                  l.id === lead.id ? { ...l, planBlockedVoiceNoteId: undefined } : l
+                ),
+              }));
+            }
+
+            if (lead.planBlocked) {
+              const url = await signedUrl(CARD_IMAGES_BUCKET, cardImagePath(lead.organizationId, lead.id));
+              if (!url) continue;
+              const result = await scanCardFromUrl(url);
+              if (!result.ok) {
+                if (result.planBlocked) return;
+                continue; // transient; the next reopening, or the rep's own button, tries again
+              }
+              // Re-read now: the rep may have typed details in while it waited.
+              const current = get().leads.find((l) => l.id === lead.id);
+              if (!current) continue;
+              get().saveLeadEdits(
+                lead.id,
+                result.read ? patchFromScan(current, result.fields) : { extractionStatus: 'failed' }
+              );
+              get().markCardRead(lead.id);
+            }
+          }
+        } finally {
+          retryingPlanBlocked = false;
+        }
       },
 
       clear: () => set({ leads: [], whatsappSentIds: [], loadError: null, lastSyncedAt: null }),

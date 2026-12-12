@@ -10,10 +10,57 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          created_at: string
+          id: number
+          kind: string
+          organization_id: string
+          profile_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          kind: string
+          organization_id: string
+          profile_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          kind?: string
+          organization_id?: string
+          profile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_usage_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_cards: {
         Row: {
           bio: string | null
@@ -31,10 +78,11 @@ export type Database = {
           profile_id: string
           secondary_email: string | null
           slug: string
-          social_links: Json
+          social_links: NonNullable<Json>
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           company_name?: string | null
@@ -51,7 +99,7 @@ export type Database = {
           profile_id: string
           secondary_email?: string | null
           slug: string
-          social_links?: Json
+          social_links?: NonNullable<Json>
           updated_at?: string
           website_url?: string | null
         }
@@ -71,7 +119,7 @@ export type Database = {
           profile_id?: string
           secondary_email?: string | null
           slug?: string
-          social_links?: Json
+          social_links?: NonNullable<Json>
           updated_at?: string
           website_url?: string | null
         }
@@ -96,6 +144,7 @@ export type Database = {
           viewed_on: string
           visitor_hash: string
         }
+        ComputedFields: never
         Insert: {
           card_id?: string | null
           id?: string
@@ -132,6 +181,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "card_views_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "card_views_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
@@ -149,6 +205,7 @@ export type Database = {
           source_urls: string[]
           summary: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           domain: string
@@ -178,6 +235,7 @@ export type Database = {
           label: string
           options: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -219,6 +277,7 @@ export type Database = {
           status: Database["public"]["Enums"]["member_status"]
           whatsapp_template_override_id: string | null
         }
+        ComputedFields: never
         Insert: {
           email_template_override_id?: string | null
           event_id: string
@@ -296,6 +355,7 @@ export type Database = {
           updated_at: string
           whatsapp_template_id: string | null
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           cost_accommodation_paisa?: number | null
@@ -317,7 +377,7 @@ export type Database = {
           start_date: string
           status?: Database["public"]["Enums"]["event_status"]
           timezone?: string
-          total_cost_paisa?: number | null
+          total_cost_paisa?: never
           updated_at?: string
           whatsapp_template_id?: string | null
         }
@@ -342,7 +402,7 @@ export type Database = {
           start_date?: string
           status?: Database["public"]["Enums"]["event_status"]
           timezone?: string
-          total_cost_paisa?: number | null
+          total_cost_paisa?: never
           updated_at?: string
           whatsapp_template_id?: string | null
         }
@@ -366,6 +426,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
             referencedColumns: ["id"]
           },
           {
@@ -393,6 +460,7 @@ export type Database = {
           status: Database["public"]["Enums"]["invite_status"]
           token: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -445,6 +513,13 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       lead_activity: {
@@ -454,16 +529,17 @@ export type Database = {
           created_at: string
           id: string
           lead_id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           outcome: Database["public"]["Enums"]["lead_outcome"] | null
         }
+        ComputedFields: never
         Insert: {
           activity_type: Database["public"]["Enums"]["activity_type"]
           actor_id?: string | null
           created_at?: string
           id?: string
           lead_id: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           outcome?: Database["public"]["Enums"]["lead_outcome"] | null
         }
         Update: {
@@ -472,7 +548,7 @@ export type Database = {
           created_at?: string
           id?: string
           lead_id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           outcome?: Database["public"]["Enums"]["lead_outcome"] | null
         }
         Relationships: [
@@ -488,6 +564,50 @@ export type Database = {
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lead_usage: {
+        Row: {
+          created_at: string
+          lead_id: string
+          organization_id: string
+          profile_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          lead_id: string
+          organization_id: string
+          profile_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          lead_id?: string
+          organization_id?: string
+          profile_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_usage_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_usage_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_usage_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -511,7 +631,7 @@ export type Database = {
           consent_at: string | null
           consent_given: boolean
           created_at: string
-          custom_field_values: Json
+          custom_field_values: NonNullable<Json>
           deal_closed_at: string | null
           deal_value_paisa: number | null
           designation: string | null
@@ -536,6 +656,7 @@ export type Database = {
           temperature: Database["public"]["Enums"]["lead_temperature"] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           branch_address?: string | null
@@ -554,7 +675,7 @@ export type Database = {
           consent_at?: string | null
           consent_given?: boolean
           created_at?: string
-          custom_field_values?: Json
+          custom_field_values?: NonNullable<Json>
           deal_closed_at?: string | null
           deal_value_paisa?: number | null
           designation?: string | null
@@ -597,7 +718,7 @@ export type Database = {
           consent_at?: string | null
           consent_given?: boolean
           created_at?: string
-          custom_field_values?: Json
+          custom_field_values?: NonNullable<Json>
           deal_closed_at?: string | null
           deal_value_paisa?: number | null
           designation?: string | null
@@ -658,6 +779,13 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "leads_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       message_batches: {
@@ -672,6 +800,7 @@ export type Database = {
           started_at: string
           total_count: number
         }
+        ComputedFields: never
         Insert: {
           channel: Database["public"]["Enums"]["message_channel"]
           completed_at?: string | null
@@ -716,6 +845,13 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "message_batches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       message_sends: {
@@ -730,6 +866,7 @@ export type Database = {
           template_id: string | null
           template_used: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           channel: Database["public"]["Enums"]["message_channel"]
@@ -800,6 +937,7 @@ export type Database = {
           subject: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attachment_mime_type?: string | null
           attachment_name?: string | null
@@ -847,6 +985,13 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "message_templates_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       organizations: {
@@ -857,6 +1002,7 @@ export type Database = {
           last_digest_sent_at: string | null
           name: string
           onboarding_intent: string | null
+          plan_expires_at: string | null
           plan_tier: Database["public"]["Enums"]["org_plan_tier"]
           referral_detail: string | null
           referral_source: string | null
@@ -864,6 +1010,7 @@ export type Database = {
           seats_purchased: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -871,6 +1018,7 @@ export type Database = {
           last_digest_sent_at?: string | null
           name: string
           onboarding_intent?: string | null
+          plan_expires_at?: string | null
           plan_tier?: Database["public"]["Enums"]["org_plan_tier"]
           referral_detail?: string | null
           referral_source?: string | null
@@ -885,6 +1033,7 @@ export type Database = {
           last_digest_sent_at?: string | null
           name?: string
           onboarding_intent?: string | null
+          plan_expires_at?: string | null
           plan_tier?: Database["public"]["Enums"]["org_plan_tier"]
           referral_detail?: string | null
           referral_source?: string | null
@@ -908,6 +1057,7 @@ export type Database = {
           subscription_id: string | null
           trigger_source: Database["public"]["Enums"]["upgrade_trigger"] | null
         }
+        ComputedFields: never
         Insert: {
           amount_paisa: number
           created_at?: string
@@ -950,6 +1100,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "payments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "payments_subscription_id_fkey"
             columns: ["subscription_id"]
             isOneToOne: false
@@ -957,6 +1114,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      play_notifications: {
+        Row: {
+          message_id: string
+          notification_type: number | null
+          processed: boolean
+          purchase_token: string | null
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          notification_type?: number | null
+          processed?: boolean
+          purchase_token?: string | null
+          received_at?: string
+        }
+        Update: {
+          message_id?: string
+          notification_type?: number | null
+          processed?: boolean
+          purchase_token?: string | null
+          received_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -974,6 +1156,7 @@ export type Database = {
           tutorial_seen_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -1012,11 +1195,19 @@ export type Database = {
             referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       subscriptions: {
         Row: {
           amount_paisa: number
+          base_plan_id: string | null
           billing_cycle: Database["public"]["Enums"]["billing_cycle"]
           cancel_at_period_end: boolean
           created_at: string
@@ -1024,16 +1215,22 @@ export type Database = {
           current_period_end: string
           current_period_start: string
           id: string
+          linked_purchase_token: string | null
           organization_id: string
           plan: Database["public"]["Enums"]["org_plan_tier"]
+          play_state: string | null
+          product_id: string | null
           provider: string
           provider_subscription_id: string | null
+          replaced: boolean
           seats: number
           status: Database["public"]["Enums"]["subscription_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_paisa: number
+          base_plan_id?: string | null
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
           cancel_at_period_end?: boolean
           created_at?: string
@@ -1041,16 +1238,21 @@ export type Database = {
           current_period_end: string
           current_period_start: string
           id?: string
+          linked_purchase_token?: string | null
           organization_id: string
           plan?: Database["public"]["Enums"]["org_plan_tier"]
+          play_state?: string | null
+          product_id?: string | null
           provider?: string
           provider_subscription_id?: string | null
+          replaced?: boolean
           seats?: number
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
         }
         Update: {
           amount_paisa?: number
+          base_plan_id?: string | null
           billing_cycle?: Database["public"]["Enums"]["billing_cycle"]
           cancel_at_period_end?: boolean
           created_at?: string
@@ -1058,10 +1260,14 @@ export type Database = {
           current_period_end?: string
           current_period_start?: string
           id?: string
+          linked_purchase_token?: string | null
           organization_id?: string
           plan?: Database["public"]["Enums"]["org_plan_tier"]
+          play_state?: string | null
+          product_id?: string | null
           provider?: string
           provider_subscription_id?: string | null
+          replaced?: boolean
           seats?: number
           status?: Database["public"]["Enums"]["subscription_status"]
           updated_at?: string
@@ -1072,6 +1278,13 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -1085,6 +1298,7 @@ export type Database = {
           profile_id: string
           trigger: Database["public"]["Enums"]["upgrade_trigger"]
         }
+        ComputedFields: never
         Insert: {
           action: Database["public"]["Enums"]["upgrade_action"]
           created_at?: string
@@ -1110,6 +1324,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "upgrade_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "real_organizations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "upgrade_events_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
@@ -1131,6 +1352,7 @@ export type Database = {
           transcript: string | null
           transcription_status: Database["public"]["Enums"]["transcription_status"]
         }
+        ComputedFields: never
         Insert: {
           audio_path: string
           created_at?: string
@@ -1174,21 +1396,80 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      real_organizations: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          name: string | null
+          plan_tier: Database["public"]["Enums"]["org_plan_tier"] | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string | null
+          id?: string | null
+          name?: string | null
+          plan_tier?: Database["public"]["Enums"]["org_plan_tier"] | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string | null
+          name?: string | null
+          plan_tier?: Database["public"]["Enums"]["org_plan_tier"] | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      account_deletion_preview: { Args: never; Returns: Json }
-      active_event_count: { Args: never; Returns: number }
+      account_deletion_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      active_event_count: { Args: Record<PropertyKey, never>; Returns: number }
+      ai_allowance: { Args: { p_kind: string }; Returns: Json }
       business_card_slug_available: {
         Args: { p_slug: string }
         Returns: boolean
       }
-      can_use_ai: { Args: never; Returns: boolean }
+      can_use_ai: { Args: Record<PropertyKey, never>; Returns: boolean }
       claim_weekly_digest: {
         Args: { p_min_interval?: string; p_organization_id: string }
         Returns: boolean
       }
-      current_organization_id: { Args: never; Returns: string }
+      current_organization_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      entitled_play_subscription: {
+        Args: { p_org: string }
+        Returns: {
+          amount_paisa: number
+          base_plan_id: string | null
+          billing_cycle: Database["public"]["Enums"]["billing_cycle"]
+          cancel_at_period_end: boolean
+          created_at: string
+          currency: string
+          current_period_end: string
+          current_period_start: string
+          id: string
+          linked_purchase_token: string | null
+          organization_id: string
+          plan: Database["public"]["Enums"]["org_plan_tier"]
+          play_state: string | null
+          product_id: string | null
+          provider: string
+          provider_subscription_id: string | null
+          replaced: boolean
+          seats: number
+          status: Database["public"]["Enums"]["subscription_status"]
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "subscriptions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       event_hourly_capture: {
         Args: { p_day?: string; p_event_id: string }
         Returns: {
@@ -1300,9 +1581,11 @@ export type Database = {
         }[]
       }
       is_active_event_member: { Args: { p_event_id: string }; Returns: boolean }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_event_member: { Args: { p_event_id: string }; Returns: boolean }
-      is_pro_user: { Args: never; Returns: boolean }
+      is_pro_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      my_entitlement: { Args: Record<PropertyKey, never>; Returns: Json }
+      org_entitlement: { Args: { p_org: string }; Returns: Json }
       peek_invite: {
         Args: { p_token: string }
         Returns: {
@@ -1315,10 +1598,33 @@ export type Database = {
           organization_name: string
         }[]
       }
-      perform_account_deletion: { Args: never; Returns: Json }
+      perform_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      play_token_owner: { Args: { p_token: string }; Returns: string }
       record_card_view: {
         Args: { p_slug: string; p_source?: string; p_visitor: string }
         Returns: undefined
+      }
+      record_play_subscription: {
+        Args: {
+          p_amount_paisa: number
+          p_auto_renewing: boolean
+          p_base_plan_id: string
+          p_currency: string
+          p_cycle: string
+          p_linked_token: string
+          p_order_id: string
+          p_org: string
+          p_period_end: string
+          p_period_start: string
+          p_play_state: string
+          p_product_id: string
+          p_seats: number
+          p_token: string
+        }
+        Returns: Json
       }
       seats_in_use: { Args: { p_org: string }; Returns: number }
       set_default_message_template: {
@@ -1333,8 +1639,9 @@ export type Database = {
         }[]
       }
       suggest_card_slug: { Args: { p_base: string }; Returns: string }
+      sync_org_plan: { Args: { p_org: string }; Returns: undefined }
       team_counts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           lead_count: number
           profile_id: string
@@ -1342,7 +1649,7 @@ export type Database = {
         }[]
       }
       weekly_digest_rows: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           contacted_week: number
           deals_won: number
@@ -1370,7 +1677,7 @@ export type Database = {
         | "outcome_logged"
         | "message_sent"
         | "merged_duplicate"
-      billing_cycle: "annual" | "single_event"
+      billing_cycle: "annual" | "single_event" | "monthly"
       custom_field_type: "text" | "number" | "dropdown" | "checkbox" | "radio"
       event_status: "upcoming" | "live" | "closed"
       extraction_status: "pending" | "completed" | "failed"
@@ -1533,7 +1840,7 @@ export const Constants = {
         "message_sent",
         "merged_duplicate",
       ],
-      billing_cycle: ["annual", "single_event"],
+      billing_cycle: ["annual", "single_event", "monthly"],
       custom_field_type: ["text", "number", "dropdown", "checkbox", "radio"],
       event_status: ["upcoming", "live", "closed"],
       extraction_status: ["pending", "completed", "failed"],

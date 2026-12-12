@@ -11,6 +11,7 @@
 // an extraction that wrote straight to the database would put a machine's
 // guess in front of a customer without anyone having looked at it.
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { askAllowance, recordUse } from '../_shared/allowance.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 // Chosen on measurements, not on instinct — `npm run compare:card-models`.
@@ -166,7 +167,12 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: 'Card reading is not configured.' }, 503);
   }
 
-  let body: { image_base64?: string; back_image_base64?: string; mime_type?: string };
+  let body: {
+    image_base64?: string;
+    back_image_base64?: string;
+    mime_type?: string;
+    purpose?: 'lead' | 'profile';
+  };
   try {
     body = await req.json();
   } catch {
@@ -189,6 +195,13 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'That photo is too large. Try again.' }, 413);
     }
   }
+
+  // Asked only once the request is known to be well-formed, and before any
+  // money is spent. A lead read counts towards the trial and the plan limit;
+  // reading your own card (for your digital business card) is capped apart.
+  const kind = body.purpose === 'profile' ? 'card_scan_profile' : 'card_scan_lead';
+  const grant = await askAllowance(req, kind);
+  if (grant instanceof Response) return grant;
 
   try {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -243,6 +256,10 @@ Deno.serve(async (req) => {
         retryable ? 503 : 502
       );
     }
+
+    // Anthropic answered, so this read is billed whatever the text turns out to
+    // hold. Recorded before parsing for that reason.
+    await recordUse(grant, kind);
 
     const payload = await response.json();
 

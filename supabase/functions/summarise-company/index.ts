@@ -17,6 +17,7 @@
 // caller's behalf.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { askAllowance, recordUse } from '../_shared/allowance.ts';
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 
@@ -464,6 +465,11 @@ Deno.serve(async (req) => {
     }
   }
 
+  // A cached summary above is free on every plan. Writing a new one calls
+  // Anthropic, so it needs a plan that includes it.
+  const grant = await askAllowance(req, 'company_summary');
+  if (grant instanceof Response) return grant;
+
   const home = await fetchHtml(url);
   if (!home) {
     return jsonResponse({
@@ -520,6 +526,9 @@ Deno.serve(async (req) => {
       retryable ? 503 : 502
     );
   }
+
+  // Anthropic answered (even an empty answer is billed).
+  await recordUse(grant, 'company_summary');
 
   if (!summary) {
     return jsonResponse({

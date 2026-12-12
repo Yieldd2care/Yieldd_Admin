@@ -8,6 +8,8 @@ import { TextInput } from '../../../components/ui/TextInput';
 import { ScreenHeader } from '../../../components/app/ScreenHeader';
 import { AlertCircleIcon } from '../../../components/ui/icons';
 import { KeyboardSafe } from '../../../components/app/KeyboardSafe';
+import { useEntitlement } from '../../../hooks/useEntitlement';
+import { openManageSubscription } from '../../../lib/billing';
 import {
   deleteAccount,
   previewAccountDeletion,
@@ -28,6 +30,7 @@ import {
  */
 export default function DeleteAccountScreen() {
   const [preview, setPreview] = useState<DeletionPreview | null>(null);
+  const { entitlement } = useEntitlement();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -145,6 +148,24 @@ export default function DeleteAccountScreen() {
                   ? 'Export your leads first if you want to keep them. Once this is done there is nothing to export from.'
                   : 'This cannot be undone. You would need a fresh invite from your admin to come back.'}
               </Typography>
+
+              {/* Google takes the payment, so only Google can stop it: deleting
+                  the organisation here does not cancel the subscription, and it
+                  would keep renewing against a company that no longer exists. */}
+              {preview.mode === 'org' && entitlement?.paid && !entitlement.unlimited ? (
+                <View className="bg-gold/[0.10] border border-gold/[0.45] rounded-2xl px-4 py-4 mt-5">
+                  <Typography className="text-[13.5px] font-bold text-navy">Cancel your plan in Google Play first</Typography>
+                  <Typography className="text-[12.5px] leading-[1.55] text-slate mt-1">
+                    Your plan is billed by Google Play. Deleting your account does not cancel it, and it would keep
+                    renewing.
+                  </Typography>
+                  <Pressable onPress={() => void openManageSubscription()} className="mt-3">
+                    <Typography className="text-[13px] font-bold text-navy underline">
+                      Open Google Play subscriptions
+                    </Typography>
+                  </Pressable>
+                </View>
+              ) : null}
 
               <Typography className="text-[10.5px] font-bold tracking-[0.12em] text-slate mt-7 mb-[10px]" style={{ textTransform: 'uppercase' }}>
                 Confirm

@@ -31,14 +31,18 @@ function toVoiceNote(row: VoiceNoteRow): VoiceNote {
 }
 
 /**
- * Whether this organisation may record another voice note.
+ * Whether this organisation may record a new voice note.
  *
- * The Free plan includes three, org-wide. Asking first means the rep meets the
- * limit before they speak into the phone, rather than after — losing a recorded
- * note to an upsell would be an unforgivable way to learn about a price.
+ * Yes during the free trial and on a paid plan; no once the 50 free leads are
+ * used with no plan. Asking first means the rep meets that before they speak
+ * into the phone, rather than after.
  *
- * Errs towards allowing it: if the check itself fails, the INSERT policy is
- * still the real gate, so the worst case is the refusal arriving a moment later.
+ * Only a courtesy now. A recording that is made is never refused on upload
+ * (the INSERT policy no longer checks the plan, since 20261212110000) — losing
+ * a note someone already spoke would be an unforgivable way to learn about a
+ * price. What the plan governs is the transcription, on the server.
+ *
+ * Errs towards allowing it when the check itself fails.
  */
 export async function canRecordVoiceNote(): Promise<boolean> {
   const { data, error } = await supabase.rpc('can_use_ai');
@@ -51,7 +55,7 @@ export async function canRecordVoiceNote(): Promise<boolean> {
 
 export type AttachOutcome =
   | { ok: true; voiceNote: VoiceNote }
-  | { ok: false; message: string; reason: 'limit' | 'permission' | 'network' | 'file' };
+  | { ok: false; message: string; reason: 'refused' | 'permission' | 'network' | 'file' };
 
 /**
  * Attaches a recording to a lead.
@@ -59,11 +63,6 @@ export type AttachOutcome =
  * Order is forced by the bucket policy, which joins back to the `voice_notes`
  * row: the row has to exist carrying its object key before storage will accept
  * the audio. So — row, then file, then transcription.
- *
- * The Free plan allows three voice notes per organisation, and that limit lives
- * in `can_use_ai()` inside the INSERT policy rather than in this file. A refusal
- * therefore arrives as a bare 42501, and the only honest way to tell "you've
- * used your three" from "you're not allowed" is to ask which one it was.
  */
 export async function attachVoiceNote(input: {
   leadId: string;
@@ -91,14 +90,13 @@ export async function attachVoiceNote(input: {
 
   if (error) {
     if (error.code === '42501') {
-      // The policy is `recorded_by = auth.uid() AND same org AND can_use_ai()`.
-      // The first two are true by construction here, so a refusal is the plan
-      // limit — which is an upsell, not an error.
+      // The policy is `recorded_by = auth.uid() AND the lead is in your
+      // organisation`. Both hold by construction, so a refusal means the account
+      // changed underneath — moved or removed. Retrying will not fix it.
       return {
         ok: false,
-        reason: 'limit',
-        message:
-          'Your free plan includes three voice notes. Upgrade to record them on every lead.',
+        reason: 'refused',
+        message: "This recording couldn't be attached to the lead.",
       };
     }
     if (__DEV__) console.warn('[voiceNotes] insert', error);
@@ -126,12 +124,31 @@ export async function attachVoiceNote(input: {
  * Deliberately fire-and-forget. The rep has already walked away; if this call
  * never lands, the recording is still attached and playable, and the transcript
  * can be requested again from the lead.
+ *
+ * The one answer worth reporting is the plan's: a 402 means the free trial is
+ * used up, and the note stays `pending` on the server until the organisation
+ * has a plan. The caller keeps the id so it can ask again then.
  */
-export async function requestTranscription(voiceNoteId: string): Promise<void> {
+export async function requestTranscription(
+  voiceNoteId: string
+): Promise<{ planBlocked: boolean; message?: string }> {
   const { error } = await supabase.functions.invoke('transcribe-voice-note', {
     body: { voice_note_id: voiceNoteId },
   });
-  if (error && __DEV__) console.warn('[voiceNotes] transcribe', error);
+  if (!error) return { planBlocked: false };
+
+  const context = (error as { context?: Response }).context;
+  if (context?.status === 402) {
+    let message: string | undefined;
+    try {
+      message = ((await context.json()) as { error?: string }).error;
+    } catch {
+      // the status alone says enough
+    }
+    return { planBlocked: true, message };
+  }
+  if (__DEV__) console.warn('[voiceNotes] transcribe', error);
+  return { planBlocked: false };
 }
 
 export async function fetchVoiceNotes(leadId: string): Promise<VoiceNote[]> {
