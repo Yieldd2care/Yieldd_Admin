@@ -28,6 +28,11 @@ const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY');
 const DEEPGRAM_MODEL = Deno.env.get('DEEPGRAM_MODEL') ?? 'nova-3';
 const DEEPGRAM_LANGUAGE = Deno.env.get('DEEPGRAM_LANGUAGE') ?? 'multi';
 
+// Words nova-3 is told to expect. Without them "40 lakhs" came back as "40
+// locks" on the test recording. Tested both ways on 2026-12-12: the list fixed
+// that, and a note about door locks still said "locks".
+const DEEPGRAM_KEYTERMS = ['lakh', 'lakhs', 'crore', 'crores'];
+
 // Summarising a transcript is a plain text task with no reading-a-photo risk,
 // so the cheap fast model is the right default here — unlike card extraction,
 // where a misread digit is unrecoverable.
@@ -150,6 +155,7 @@ Deno.serve(async (req) => {
       // (public/privacy.html) promises this; do not remove one without the other.
       mip_opt_out: 'true',
     });
+    for (const term of DEEPGRAM_KEYTERMS) params.append('keyterm', term);
 
     const dgResponse = await fetch(`https://api.deepgram.com/v1/listen?${params}`, {
       method: 'POST',

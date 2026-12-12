@@ -64,6 +64,7 @@ const supabase = createClient(URL_, ANON, {
 
 let userId = null;
 let orgId = null;
+let uploadedPath = null;
 
 try {
   const { data: signUp, error } = await supabase.auth.signUp({
@@ -107,6 +108,7 @@ try {
 
   const upload = await supabase.storage.from('voice-notes').upload(path, audio, { contentType: 'audio/wav' });
   eq('upload succeeds once the row is there', upload.error?.message ?? null, null);
+  if (!upload.error) uploadedPath = path;
 
   // ---- transcription ----
   const started = Date.now();
@@ -176,7 +178,14 @@ try {
 } finally {
   if (userId && orgId) {
     try {
-      const key = await serviceKey();
+      // A project-scoped access token cannot reveal the service key. The
+      // voice_notes_delete storage policy lets the test user remove its own
+      // recording instead, while its voice_notes row still exists.
+      const key = await serviceKey().catch(() => null);
+      if (!key && uploadedPath) {
+        const { error: removeError } = await supabase.storage.from('voice-notes').remove([uploadedPath]);
+        if (removeError) console.log('\nrecording not removed:', uploadedPath, removeError.message);
+      }
       if (key) {
         for (const bucket of ['voice-notes', 'card-images']) {
           const list = await (
