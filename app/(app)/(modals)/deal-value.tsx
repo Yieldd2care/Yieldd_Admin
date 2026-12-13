@@ -89,7 +89,14 @@ export default function DealValueModal() {
       <Typography className="text-[12px] font-bold tracking-[0.04em] text-slate mt-[22px] mb-[9px]" style={{ textTransform: 'uppercase' }}>
         {isQualified ? 'Expected deal value' : 'Deal value'}
       </Typography>
-      <View className={`flex-row items-center border-[1.5px] rounded-[14px] px-[18px] h-16 ${value ? 'border-gold shadow-[0_0_0_3px_rgba(244,176,0,0.14)]' : 'border-hairline shadow-[0_0_0_3px_rgba(244,176,0,0)]'}`}>
+      {/* The class list stays fixed and only the border colour moves, through
+          `style`. When the classes changed on the first digit, NativeWind
+          rebuilt this row, the input lost focus, and the rest of the number
+          went into the Note box: ₹1,50,000 was saved as ₹1. */}
+      <View
+        className="flex-row items-center border-[1.5px] rounded-[14px] px-[18px] h-16"
+        style={{ borderColor: value ? '#F4B000' : '#E3E7EF' }}
+      >
         <Typography className="text-[22px] font-bold text-slate mr-2">&#8377;</Typography>
         <RNTextInput
           value={value}

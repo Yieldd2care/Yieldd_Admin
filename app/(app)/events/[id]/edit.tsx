@@ -151,7 +151,7 @@ export default function EditEventScreen() {
                   <DateField
                     label="Start date"
                     value={startDate}
-                    placeholder="18 Feb 2026"
+                    placeholder="Pick a date"
                     onChange={(date) => {
                       setStartDate(date);
                       // Same guard the create screen uses: an end date that now
@@ -164,7 +164,7 @@ export default function EditEventScreen() {
                   <DateField
                     label="End date"
                     value={endDate}
-                    placeholder="22 Feb 2026"
+                    placeholder="Pick a date"
                     minDate={startDate}
                     onChange={setEndDate}
                   />

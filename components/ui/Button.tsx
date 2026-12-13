@@ -42,7 +42,9 @@ export function Button({ label, variant = 'primary', shape = 'default', icon, cl
       {...rest}
     >
       {icon}
-      <Typography className={TEXT_CLASSES[variant]}>{label}</Typography>
+      {/* A button label is one line. A wrapped label in this fixed-height box
+          loses its second line, which is how "Save and preview" read "Save and". */}
+      <Typography numberOfLines={1} className={TEXT_CLASSES[variant]}>{label}</Typography>
     </Pressable>
   );
 }

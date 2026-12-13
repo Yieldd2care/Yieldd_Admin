@@ -13,11 +13,13 @@ import { useOrganization } from '../../../hooks/useOrganization';
 import { useProGate } from '../../../hooks/usePlan';
 import { useEntitlement } from '../../../hooks/useEntitlement';
 import { describePlan } from '../../../lib/planText';
+import { TrialBar } from '../../../components/app/TrialBar';
 import { useTemplates } from '../../../hooks/useMessageTemplates';
 import { SyncStatusRow } from '../../../components/shared/SyncIndicator';
 import { TAB_BAR_HEIGHT } from '../../../components/app/TabBar';
 import { openEmail } from '../../../lib/messaging';
 import {
+  BellIcon,
   ChevronRightIcon,
   DownloadIcon,
   FileIcon,
@@ -65,8 +67,13 @@ function Row({
   return (
     <Pressable onPress={onPress} className={`flex-row items-center gap-3 py-[13px] ${isLast ? '' : 'border-b border-section'}`}>
       <View className={`w-8 h-8 rounded-[9px] bg-surface items-center justify-center ${locked ? 'opacity-60' : ''}`}>{icon}</View>
-      <Typography className={`text-[13.5px] font-semibold text-navy flex-1 ${locked ? 'opacity-60' : ''}`}>{label}</Typography>
-      {locked ? <ProBadge /> : right}
+      {/* The label keeps its own width and the right slot gets what is left.
+          It was the other way round: the label could shrink to nothing, so a
+          long value ("Pharmaceuticals & Healthcare", "Synced 3 min ago · Sync
+          now") stacked "Company category" one letter per line. A long value
+          now ends in "…" instead. */}
+      <Typography className={`text-[13.5px] font-semibold text-navy shrink-0 ${locked ? 'opacity-60' : ''}`}>{label}</Typography>
+      <View className="flex-1 min-w-0 flex-row justify-end">{locked ? <ProBadge /> : right}</View>
     </Pressable>
   );
 }
@@ -164,9 +171,18 @@ export default function ProfileScreen() {
             <Typography className="text-[13.5px] font-bold text-white">
               {plan ? plan.title : 'Your plan'}
             </Typography>
-            <Typography className="text-[11.5px] text-white/[0.55] mt-[2px]" style={{ lineHeight: 16 }}>
+            {/* Size AND line height through `style`. The class lost to
+                Typography's 14.5px while the line height stayed 16, so the two
+                lines overlapped and "Upgrade to keep capturing" lost the
+                bottoms of its p and g. */}
+            <Typography className="text-white/[0.55] mt-[2px]" style={{ fontSize: 12, lineHeight: 17 }}>
               {plan ? plan.detail : `${seats} ${seats === 1 ? 'user' : 'users'}`}
             </Typography>
+            {plan?.trialUsed !== undefined ? (
+              <View className="mt-[10px]">
+                <TrialBar used={plan.trialUsed} tone="onDark" />
+              </View>
+            ) : null}
           </View>
           {plan?.action === 'upgrade' ? (
             <View className="bg-gold rounded-full px-[13px] py-[6px]">
@@ -229,8 +245,8 @@ export default function ProfileScreen() {
             icon={<TagIcon size={15} />}
             label="Company category"
             right={
-              <View className="flex-row items-center gap-[6px]">
-                <Typography className="text-[12px] font-semibold text-slate" numberOfLines={1}>
+              <View className="flex-row items-center gap-[6px] shrink">
+                <Typography className="text-[12px] font-semibold text-slate shrink" numberOfLines={1}>
                   {companyCategory ?? 'Not set'}
                 </Typography>
                 <ChevronRightIcon size={16} color="#97A3B8" strokeWidth={2} />
@@ -244,7 +260,7 @@ export default function ProfileScreen() {
         <SectionLabel>Preferences</SectionLabel>
         <Card>
           <Row
-            icon={<WhatsAppIcon size={15} color="#25D366" />}
+            icon={<BellIcon size={15} />}
             label="Notifications"
             right={<Toggle value={notifications} onValueChange={(v) => void toggleNotifications(v)} />}
             isLast

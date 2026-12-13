@@ -39,6 +39,11 @@ export type PlanDescription = {
   action: 'upgrade' | 'manage' | 'add_users' | 'fix_payment' | null;
   /** Something is wrong or closed (drawn with attention, not alarm). */
   attention: boolean;
+  /**
+   * The free trial only: how much of it is used, 0 to 1, drawn as a bar under
+   * the detail line. Undefined for every paid state.
+   */
+  trialUsed?: number;
 };
 
 export function describePlan(e: Entitlement): PlanDescription {
@@ -47,11 +52,15 @@ export function describePlan(e: Entitlement): PlanDescription {
   const period = e.cycle === 'monthly' ? 'this month' : 'this year';
 
   if (e.status === 'trial') {
+    // Counted down, as decided 2026-12-13: what is LEFT is what a person plans
+    // around, and the bar shows the used part.
+    const left = Math.max(allowed - used, 0);
     return {
       title: 'Free trial',
-      detail: `${formatCount(used)} of ${formatCount(allowed)} free leads used`,
+      detail: `${formatCount(left)} of ${formatCount(allowed)} free leads left`,
       action: 'upgrade',
       attention: false,
+      trialUsed: allowed > 0 ? Math.min(used / allowed, 1) : 0,
     };
   }
 
@@ -61,6 +70,7 @@ export function describePlan(e: Entitlement): PlanDescription {
       detail: `All ${formatCount(allowed)} free leads are used. Upgrade to keep capturing.`,
       action: 'upgrade',
       attention: true,
+      trialUsed: 1,
     };
   }
 

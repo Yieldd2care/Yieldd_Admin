@@ -76,10 +76,16 @@ export function LeadRow({ lead, cardUri = null }: { lead: StoredLead; cardUri?: 
       <View className="flex-1 min-w-0">
         <View className="flex-row items-center gap-[6px]">
           <View className={`w-[6px] h-[6px] rounded-full ${STATUS_DOT[lead.status]}`} />
-          <Typography className="text-[13.5px] font-bold text-navy flex-shrink" numberOfLines={1}>
+          <Typography className="font-bold text-navy flex-shrink" style={{ fontSize: 13.5, lineHeight: 18 }} numberOfLines={1}>
             {displayName(lead)}
           </Typography>
           {lead.hasVoice ? <MicIcon size={12} color="#8A98B0" strokeWidth={2} /> : null}
+        </View>
+        <View className="flex-row items-center gap-[6px] mt-[3px]">
+          {/* The tags live on this second line. On the first they took the
+              room from the name, which shrank to "••" - or vanished entirely
+              next to a mic icon - so a duplicate was the one lead in the list
+              you could not identify. A clipped company name costs far less. */}
           {/* The card was photographed but could not be read, so this lead is
               carrying a photo, a voice note and event fields with nobody's name
               on them. It is real work, and the only way the rep finds out it
@@ -87,7 +93,7 @@ export function LeadRow({ lead, cardUri = null }: { lead: StoredLead; cardUri?: 
           {cardNeedsAttention(lead) ? (
             <View className="flex-row items-center gap-[3px] bg-gold/[0.16] rounded-full px-[6px] py-[2px]">
               <AlertCircleIcon size={9} color="#8A6100" strokeWidth={2.5} />
-              <Typography className="text-[9px] font-bold text-[#8A6100]">CARD NOT READ</Typography>
+              <Typography className="font-bold text-[#8A6100]" style={{ fontSize: 9, lineHeight: 12 }}>CARD NOT READ</Typography>
             </View>
           ) : null}
           {/* Somebody at this event already had this number. A marker only —
@@ -96,16 +102,14 @@ export function LeadRow({ lead, cardUri = null }: { lead: StoredLead; cardUri?: 
           {lead.duplicateOfLeadId ? (
             <View className="flex-row items-center gap-[3px] bg-gold/[0.16] rounded-full px-[6px] py-[2px]">
               <AlertCircleIcon size={9} color="#8A6100" strokeWidth={2.5} />
-              <Typography className="text-[9px] font-bold text-[#8A6100]">DUPLICATE</Typography>
+              <Typography className="font-bold text-[#8A6100]" style={{ fontSize: 9, lineHeight: 12 }}>DUPLICATE</Typography>
             </View>
           ) : null}
-        </View>
-        <View className="flex-row items-center gap-[6px] mt-[3px]">
-          <Typography className={`text-[11px] font-bold flex-shrink-0 ${STATUS_TEXT[lead.status]}`} numberOfLines={1}>
+          <Typography className={`font-bold flex-shrink-0 ${STATUS_TEXT[lead.status]}`} style={{ fontSize: 11, lineHeight: 15 }} numberOfLines={1}>
             {lead.status}
           </Typography>
-          <Typography className="text-[11px] text-slate/35 flex-shrink-0">&bull;</Typography>
-          <Typography className="text-[11.5px] text-slate flex-shrink" numberOfLines={1}>
+          <Typography className="text-slate/35 flex-shrink-0" style={{ fontSize: 11, lineHeight: 15 }}>&bull;</Typography>
+          <Typography className="text-slate flex-shrink" style={{ fontSize: 11.5, lineHeight: 15 }} numberOfLines={1}>
             {displayCompany(lead)} &middot; {lead.time}
           </Typography>
         </View>

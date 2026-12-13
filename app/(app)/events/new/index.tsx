@@ -23,9 +23,10 @@ export default function CreateEventScreen() {
   // last screen's "Edit event details" — shows what was typed, not a blank form.
   const [name, setName] = useState(draft.name);
   const [city, setCity] = useState(draft.city);
-  // Not part of the draft: it is a single optional string, and the draft
-  // exists to survive a wizard being interrupted, not to hold every field.
-  const [stallNumber, setStallNumber] = useState('');
+  // In the draft like the rest. It used to start blank every time, so coming
+  // back here from the last screen's "Edit event details" and pressing
+  // Continue saved the event with its stall number wiped.
+  const [stallNumber, setStallNumber] = useState(draft.stallNumber ?? '');
   const [startDate, setStartDate] = useState<Date | null>(
     draft.startDate ? new Date(draft.startDate) : null
   );
@@ -73,7 +74,7 @@ export default function CreateEventScreen() {
       return;
     }
 
-    useEventDraftStore.getState().setDetails({ name, city, startDate, endDate });
+    useEventDraftStore.getState().setDetails({ name, city, stallNumber, startDate, endDate });
     router.push('/(app)/events/new/cost');
   };
 
@@ -107,7 +108,7 @@ export default function CreateEventScreen() {
               <DateField
                 label="Start date"
                 value={startDate}
-                placeholder="18 Feb 2026"
+                placeholder="Pick a date"
                 onChange={(date) => {
                   setStartDate(date);
                   if (endDate && date.getTime() > endDate.getTime()) setEndDate(null);
@@ -118,7 +119,7 @@ export default function CreateEventScreen() {
               <DateField
                 label="End date"
                 value={endDate}
-                placeholder="22 Feb 2026"
+                placeholder="Pick a date"
                 minDate={startDate}
                 onChange={setEndDate}
               />

@@ -97,7 +97,19 @@ export default function LogOutcomeModal() {
   };
 
   return (
-    <SheetShell>
+    <SheetShell
+      footer={
+        <Pressable
+          onPress={save}
+          disabled={isSaving}
+          className={`h-[54px] rounded-md bg-gold items-center justify-center ${isSaving ? 'opacity-60' : ''}`}
+        >
+          <Typography className="font-bold text-navy" style={{ fontSize: 16, lineHeight: 21 }}>
+            {isSaving ? 'Saving…' : 'Save'}
+          </Typography>
+        </Pressable>
+      }
+    >
       <Typography className="text-[19px] font-bold text-navy">Log outcome</Typography>
       <Typography className="text-[12.5px] text-slate mt-[5px]">
         {lead ? [lead.name, lead.company].filter(Boolean).join(' · ') : 'This lead'}
@@ -160,15 +172,6 @@ export default function LogOutcomeModal() {
         </View>
       ) : null}
 
-      <Pressable
-        onPress={save}
-        disabled={isSaving}
-        className={`h-[54px] rounded-md bg-gold items-center justify-center mt-6 ${isSaving ? 'opacity-60' : ''}`}
-      >
-        <Typography className="text-[16px] font-bold text-navy">
-          {isSaving ? 'Saving…' : 'Save'}
-        </Typography>
-      </Pressable>
     </SheetShell>
   );
 }

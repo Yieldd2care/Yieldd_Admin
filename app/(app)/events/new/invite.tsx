@@ -15,6 +15,8 @@ import { KeyboardSafe } from '../../../../components/app/KeyboardSafe';
 import { PhoneChoiceSheet } from '../../../../components/app/PhoneChoiceSheet';
 import { pickContact, warmContactPicker, type PickedNumber } from '../../../../lib/contactPicker';
 import { describePhoneProblem } from '../../../../lib/phone';
+import { queryClient } from '../../../../lib/queryClient';
+import { teamKeys } from '../../../../hooks/useTeam';
 import {
   createInvites,
   fetchEventInvites,
@@ -223,6 +225,10 @@ export default function InviteRepsScreen() {
         reps: ready.map((r) => ({ name: r.name, phone: r.phone })),
       });
       setInvites((prev) => [...prev, ...fresh]);
+      // Settings → Team reads these through its own query. Created here, outside
+      // useCreateInvites, nothing told it, so it kept showing the old seat count
+      // until the screen was reopened.
+      void queryClient.invalidateQueries({ queryKey: teamKeys.all });
       setReps([{ id: `r${nextId++}`, name: '', phone: '' }]);
       // Only the wizard's own draft gets written back. Invites raised from
       // Settings are not part of any event being created, and writing them here
@@ -337,7 +343,10 @@ export default function InviteRepsScreen() {
             <View key={rep.id} className="mb-3">
               <View className="flex-row gap-[10px]">
                 <RNTextInput
-                  className="flex-[1.3] border border-hairline rounded-md h-[50px] px-[14px] text-[14px] font-regular text-navy bg-white"
+                  // Equal halves. The name box took 1.3 of the row and left the
+                  // phone box too narrow for its own hint, which showed as
+                  // "Phone numbe" and scrolled a typed number out of view.
+                  className="flex-1 border border-hairline rounded-md h-[50px] px-[14px] text-[14px] font-regular text-navy bg-white"
                   placeholder="Full name"
                   placeholderTextColor="#97A3B8"
                   value={rep.name}
@@ -353,7 +362,7 @@ export default function InviteRepsScreen() {
                     className={`w-full border ${
                       problem ? 'border-[#E4B44C]' : 'border-hairline'
                     } rounded-md h-[50px] px-[14px] text-[14px] font-regular text-navy bg-white`}
-                    placeholder="Phone number"
+                    placeholder="Phone"
                     placeholderTextColor="#97A3B8"
                     value={rep.phone}
                     onChangeText={(v) => {
@@ -462,17 +471,21 @@ export default function InviteRepsScreen() {
           ) : (
             <Button label={standalone ? 'Done' : 'Continue'} onPress={goNext} className="w-full" />
           )}
-          <Pressable onPress={goNext}>
-            <Typography className="text-[13px] font-semibold text-slate">
-              {standalone
-                ? 'Done'
-                : readyCount > 0
-                  ? 'Skip for now'
-                  : pendingToSend > 0
-                    ? `Continue, ${pendingToSend} still to send`
-                    : 'Skip for now'}
-            </Typography>
-          </Pressable>
+          {/* From Settings with nothing typed, the main button already says
+              Done; a second "Done" under it was the same button twice. */}
+          {standalone && readyCount === 0 ? null : (
+            <Pressable onPress={goNext}>
+              <Typography className="text-[13px] font-semibold text-slate">
+                {standalone
+                  ? 'Done'
+                  : readyCount > 0
+                    ? 'Skip for now'
+                    : pendingToSend > 0
+                      ? `Continue, ${pendingToSend} still to send`
+                      : 'Skip for now'}
+              </Typography>
+            </Pressable>
+          )}
         </View>
       </KeyboardSafe>
 

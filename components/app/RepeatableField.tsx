@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
 
 import { FloatingLabelInput } from '../ui/FloatingLabelInput';
 import { PlusIcon, TrashIcon } from '../ui/icons';
+import { Typography } from '../ui/Typography';
 
 /**
  * One contact detail that a person can legitimately have several of.
@@ -44,6 +46,12 @@ interface Props {
   /** The surface colour behind the rows, passed straight through so the
    *  floated labels notch the border instead of smearing over it. */
   notchColor?: string;
+  /**
+   * A sentence to show under a row whose value looks wrong, or null. Shown,
+   * never enforced: the row still saves. The mobile rows pass the phone check,
+   * so a number card reading dropped a digit from is flagged before it is used.
+   */
+  warn?: (value: string) => string | null;
 }
 
 export function RepeatableField({
@@ -55,10 +63,15 @@ export function RepeatableField({
   keyboardType,
   autoCapitalize,
   notchColor,
+  warn,
 }: Props) {
   // A caller that has not loaded yet hands over []; one empty row is what an
   // empty field looks like, and it keeps `rows[0]` from being undefined
   // everywhere below.
+  // Which row has the keyboard. Its warning waits until the person leaves it:
+  // every number is "too short" from the first digit to the ninth.
+  const [editing, setEditing] = useState<number | null>(null);
+
   const rows = values.length > 0 ? values : [''];
   const last = rows[rows.length - 1] ?? '';
   const canAdd = rows.length < max && last.trim().length > 0;
@@ -80,14 +93,18 @@ export function RepeatableField({
 
   return (
     <View className="gap-[22px]">
-      {rows.map((value, index) => (
+      {rows.map((value, index) => {
+        const problem = warn && editing !== index ? warn(value) : null;
+        return (
+        // Index, deliberately. The value is not unique - two blank rows are
+        // identical - and a row's identity here IS its position.
+        <View key={index} className="gap-[6px]">
         <FloatingLabelInput
-          // Index, deliberately. The value is not unique - two blank rows are
-          // identical - and a row's identity here IS its position.
-          key={index}
           label={index === 0 ? label : `${label} ${index + 1}`}
           value={value}
           onChangeText={(text) => setAt(index, text)}
+          onFocus={() => setEditing(index)}
+          onBlur={() => setEditing((current) => (current === index ? null : current))}
           hint={index === 0 ? hint : undefined}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
@@ -122,7 +139,14 @@ export function RepeatableField({
             </>
           }
         />
-      ))}
+        {problem ? (
+          <Typography className="font-semibold text-[#8A6100] px-1" style={{ fontSize: 12, lineHeight: 17 }}>
+            {problem}
+          </Typography>
+        ) : null}
+        </View>
+        );
+      })}
     </View>
   );
 }

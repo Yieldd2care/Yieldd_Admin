@@ -12,6 +12,7 @@ import { RepeatableField } from '../../../components/app/RepeatableField';
 import { CustomFieldInput } from '../../../components/app/CustomFieldInput';
 import { useLeadsStore } from '../../../stores/useLeadsStore';
 import { fetchEventFields } from '../../../lib/api/eventFields';
+import { describePhoneProblem } from '../../../lib/phone';
 import type { CustomFieldDef } from '../../../stores/useEventFieldsStore';
 import type { CustomFieldValue } from '../../../data/leads';
 import type { LeadPatch } from '../../../lib/api/leads';
@@ -219,6 +220,7 @@ export default function EditLeadScreen() {
                   />
                   <RepeatableField
                     label="Mobile number"
+                    warn={describePhoneProblem}
                     values={phones}
                     onChange={setPhones}
                     keyboardType="phone-pad"

@@ -22,6 +22,7 @@ import {
   type TeamSize,
 } from '../../../lib/billing';
 import { describePlan, formatCount } from '../../../lib/planText';
+import { TrialBar } from '../../../components/app/TrialBar';
 import { proFeature } from '../../../lib/plan';
 
 /** Per user. The server's numbers (org_entitlement); shown so the choice is concrete. */
@@ -184,9 +185,16 @@ export default function PlansScreen() {
           }`}
         >
           <Typography className="text-[13.5px] font-bold text-navy">{description.title}</Typography>
-          <Typography className="text-[12.5px] text-slate mt-[3px]" style={{ lineHeight: 18 }}>
+          {/* fontSize in `style` with its line height, for the reason given on
+              the Settings plan card: the class alone loses to Typography's 14.5. */}
+          <Typography className="text-slate mt-[3px]" style={{ fontSize: 12.5, lineHeight: 18 }}>
             {description.detail}
           </Typography>
+          {description.trialUsed !== undefined ? (
+            <View className="mt-[10px]">
+              <TrialBar used={description.trialUsed} tone="onLight" />
+            </View>
+          ) : null}
         </View>
       ) : null}
 

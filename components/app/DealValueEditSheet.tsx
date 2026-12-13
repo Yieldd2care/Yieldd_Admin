@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, TextInput as RNTextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Typography } from '../ui/Typography';
 import { KeyboardSafe } from './KeyboardSafe';
@@ -33,6 +34,9 @@ interface Props {
 }
 
 export function DealValueEditSheet({ visible, label, initialValue, onSave, onClose }: Props) {
+  // The sheet sits on Android's navigation bar under edge-to-edge; without
+  // this its last button was under the three-button bar.
+  const insets = useSafeAreaInsets();
   // Pre-filled, unlike the status flow's deliberate blank: that screen asks
   // for a NEW figure and a pre-filled one would be tapped past into the ROI
   // number. This one corrects an existing figure, and a typo fix needs the
@@ -63,7 +67,7 @@ export function DealValueEditSheet({ visible, label, initialValue, onSave, onClo
       <KeyboardSafe>
         <View className="flex-1 justify-end bg-navy/[0.55]">
           <Pressable className="flex-1" onPress={onClose} />
-          <View className="bg-white rounded-t-[22px] px-6 pt-[10px] pb-8">
+          <View className="bg-white rounded-t-[22px] px-6 pt-[10px]" style={{ paddingBottom: 32 + insets.bottom }}>
             <View className="w-9 h-1 rounded-full bg-hairline self-center mb-[18px]" />
 
             <Typography className="text-[16px] font-bold text-navy">Edit {label.toLowerCase()}</Typography>
@@ -71,10 +75,14 @@ export function DealValueEditSheet({ visible, label, initialValue, onSave, onClo
               Only the amount changes. The status stays as it is.
             </Typography>
 
-            {/* Keep these classes in step with the deal-value modal's input.
-                The zero-alpha shadow on the empty branch is deliberate: the
-                variable must exist from the first render (see AGENTS.md). */}
-            <View className={`flex-row items-center border-[1.5px] rounded-[14px] px-[18px] h-16 ${value ? 'border-gold shadow-[0_0_0_3px_rgba(244,176,0,0.14)]' : 'border-hairline shadow-[0_0_0_3px_rgba(244,176,0,0)]'}`}>
+            {/* Keep this in step with the deal-value modal's input: a fixed
+                class list, with only the border colour moving through `style`.
+                Changing the classes on the first digit made NativeWind rebuild
+                the row and drop the keyboard after one character. */}
+            <View
+              className="flex-row items-center border-[1.5px] rounded-[14px] px-[18px] h-16"
+              style={{ borderColor: value ? '#F4B000' : '#E3E7EF' }}
+            >
               <Typography className="text-[22px] font-bold text-slate mr-2">&#8377;</Typography>
               <RNTextInput
                 value={value}

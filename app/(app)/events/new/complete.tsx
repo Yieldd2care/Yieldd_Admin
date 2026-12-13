@@ -97,7 +97,10 @@ export default function EventSetupCompleteScreen() {
     <SafeAreaView className="flex-1 bg-navy" edges={['top', 'bottom']}>
       <StatusBar style="light" />
       <NavyGlowBackdrop />
-      <ScrollView contentContainerClassName="items-center px-8 pt-[76px]" showsVerticalScrollIndicator={false}>
+      {/* pt was 76, and with the row text drawn at Typography's 14.5px instead
+          of 12.5 the summary card ran under the fixed buttons and looked cut
+          through the EVENT COST row. Less air on top, sizes through style. */}
+      <ScrollView contentContainerClassName="items-center px-8 pt-10 pb-4" showsVerticalScrollIndicator={false}>
         <View className="w-[76px] h-[76px] rounded-full bg-gold items-center justify-center">
           <CheckIcon />
         </View>
@@ -116,8 +119,10 @@ export default function EventSetupCompleteScreen() {
                 i < summary.length - 1 ? 'border-b border-white/[0.08]' : ''
               }`}
             >
-              <Typography className="text-[12.5px] text-white/[0.55]">{row.label}</Typography>
-              <Typography className="text-[13.5px] font-bold text-white flex-1 text-right">
+              <Typography className="text-white/[0.55]" style={{ fontSize: 12, lineHeight: 16 }}>
+                {row.label}
+              </Typography>
+              <Typography className="font-bold text-white flex-1 text-right" style={{ fontSize: 13.5, lineHeight: 18 }}>
                 {row.value}
               </Typography>
             </View>
@@ -126,7 +131,9 @@ export default function EventSetupCompleteScreen() {
 
         <View className="flex-row items-center gap-2 mt-5">
           <WifiIcon size={14} color="#F4B000" />
-          <Typography className="text-[12.5px] font-semibold text-gold">Works fully offline from here on</Typography>
+          <Typography className="font-semibold text-gold" style={{ fontSize: 12.5, lineHeight: 17 }}>
+            Works fully offline from here on
+          </Typography>
         </View>
       </ScrollView>
 

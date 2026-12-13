@@ -33,6 +33,8 @@ export type EventDraft = {
   eventId: string | null;
   name: string;
   city: string;
+  /** Optional, so '' rather than null — it is a text box's value. */
+  stallNumber: string;
   /** ISO strings, not Date objects — persist serialises through JSON. */
   startDate: string | null;
   endDate: string | null;
@@ -50,6 +52,7 @@ type EventDraftState = EventDraft & {
   setDetails: (input: {
     name: string;
     city: string;
+    stallNumber: string;
     startDate: Date | null;
     endDate: Date | null;
   }) => void;
@@ -63,6 +66,7 @@ const EMPTY: EventDraft = {
   eventId: null,
   name: '',
   city: '',
+  stallNumber: '',
   startDate: null,
   endDate: null,
   costs: { ...EMPTY_COSTS },
@@ -79,10 +83,11 @@ export const useEventDraftStore = create<EventDraftState>()(
 
       setEventId: (eventId) => set({ eventId }),
 
-      setDetails: ({ name, city, startDate, endDate }) =>
+      setDetails: ({ name, city, stallNumber, startDate, endDate }) =>
         set({
           name: name.trim(),
           city: city.trim(),
+          stallNumber: stallNumber.trim(),
           startDate: startDate ? startDate.toISOString() : null,
           endDate: endDate ? endDate.toISOString() : null,
         }),

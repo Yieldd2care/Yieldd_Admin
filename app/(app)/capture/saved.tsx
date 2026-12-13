@@ -198,7 +198,7 @@ export default function SaveConfirmationScreen() {
                     onPress={() => setAnswered(true)}
                     className="flex-1 rounded-md py-[13px] items-center bg-gold shadow-[0_10px_26px_rgba(244,176,0,0.34)]"
                   >
-                    <Typography className="text-[13px] font-bold text-navy">Keep it</Typography>
+                    <Typography className="font-bold text-navy" style={{ fontSize: 13, lineHeight: 18 }}>Keep it</Typography>
                   </Pressable>
                   <Pressable
                     onPress={() => {
@@ -207,7 +207,9 @@ export default function SaveConfirmationScreen() {
                     }}
                     className="flex-1 rounded-md py-[13px] items-center border border-white/[0.22] shadow-[0_10px_26px_rgba(244,176,0,0)]"
                   >
-                    <Typography className="text-[13px] font-semibold text-white/[0.85]">
+                    {/* 13px through style: the class lost to Typography's 14.5 and the
+                        label filled the button edge to edge. */}
+                    <Typography numberOfLines={1} className="font-semibold text-white/[0.85] px-2" style={{ fontSize: 13, lineHeight: 18 }}>
                       Remove this one
                     </Typography>
                   </Pressable>
@@ -247,7 +249,7 @@ export default function SaveConfirmationScreen() {
                     onPress={() => setAnswered(true)}
                     className="flex-1 rounded-md py-[13px] items-center bg-gold shadow-[0_10px_26px_rgba(244,176,0,0.34)]"
                   >
-                    <Typography className="text-[13px] font-bold text-navy">Keep it</Typography>
+                    <Typography className="font-bold text-navy" style={{ fontSize: 13, lineHeight: 18 }}>Keep it</Typography>
                   </Pressable>
                 </>
               )}

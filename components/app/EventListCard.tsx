@@ -45,17 +45,17 @@ export function EventListCard({
       </View>
       <View className="flex-1">
         <Typography className="text-[14.5px] font-bold text-navy">{event.name}</Typography>
-        <Typography className="text-[12px] text-slate mt-[2px]">{event.sub}</Typography>
+        <Typography className="text-slate mt-[2px]" style={{ fontSize: 12, lineHeight: 16 }}>{event.sub}</Typography>
       </View>
       <View className="items-end gap-[6px]">
         <View className={`rounded-full px-[9px] py-[4px] ${STATUS_CLASSES[event.status]}`}>
-          <Typography className={`text-[10px] font-bold ${STATUS_TEXT[event.status]}`} style={{ textTransform: 'uppercase' }}>
+          <Typography className={`font-bold ${STATUS_TEXT[event.status]}`} style={{ fontSize: 10, lineHeight: 13, textTransform: 'uppercase' }}>
             {event.dayLabel ?? STATUS_LABEL[event.status]}
           </Typography>
         </View>
         {event.leads ? (
-          <Typography className="text-[12px] font-bold text-navy">
-            {event.leads} leads
+          <Typography className="font-bold text-navy" style={{ fontSize: 12, lineHeight: 16 }}>
+            {event.leads} {event.leads === 1 ? 'lead' : 'leads'}
           </Typography>
         ) : null}
         {pendingCount ? (

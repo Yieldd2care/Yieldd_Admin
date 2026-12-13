@@ -22,6 +22,7 @@ import { useEventFieldsStore } from '../../../stores/useEventFieldsStore';
 import { useSessionStore } from '../../../stores/useSessionStore';
 import { useCurrentEvent } from '../../../hooks/useEvents';
 import { fetchEventFields } from '../../../lib/api/eventFields';
+import { describePhoneProblem } from '../../../lib/phone';
 import { summariseCompany } from '../../../lib/api/companySummary';
 import { splitLeadList } from '../../../lib/leadEdit';
 import type { CustomFieldValue } from '../../../data/leads';
@@ -262,6 +263,7 @@ export default function ManualEntryScreen() {
                   />
                   <RepeatableField
                     label="Mobile number"
+                    warn={describePhoneProblem}
                     values={phones}
                     onChange={setPhones}
                     hint="98204 41720"

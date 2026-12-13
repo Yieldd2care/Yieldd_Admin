@@ -118,15 +118,19 @@ export function SyncStatusRow() {
   const when = formatRelative(lastSyncedAt);
 
   return (
-    <View className="flex-row items-center gap-[10px]">
-      <View className="flex-row items-center gap-[5px]">
+    <View className="flex-row items-center gap-[10px] shrink">
+      <View className="flex-row items-center gap-[5px] shrink">
         <View
           className={`w-[6px] h-[6px] rounded-full ${
             busy ? 'bg-gold' : failed ? 'bg-[#C23B3B]' : clean ? 'bg-success' : 'bg-gold'
           }`}
         />
         <Typography
-          className={`text-[12px] font-bold ${
+          numberOfLines={1}
+          // Sizes through style: as classes they lost to Typography's 14.5px and
+          // "Synced 3 min ago" was cut to "Synce..." in the Settings row.
+          style={{ fontSize: 12, lineHeight: 16 }}
+          className={`font-bold shrink ${
             busy ? 'text-gold' : failed ? 'text-[#C23B3B]' : clean ? 'text-[#2E9C61]' : 'text-gold'
           }`}
         >
@@ -143,7 +147,7 @@ export function SyncStatusRow() {
       </View>
       <Pressable onPress={() => void run()} disabled={busy} className="flex-row items-center gap-1">
         <RefreshIcon size={13} color={busy ? '#97A3B8' : '#F4B000'} />
-        <Typography className={`text-[11.5px] font-bold ${busy ? 'text-slate' : 'text-gold'}`}>
+        <Typography style={{ fontSize: 11.5, lineHeight: 15 }} className={`font-bold ${busy ? 'text-slate' : 'text-gold'}`}>
           Sync now
         </Typography>
       </Pressable>

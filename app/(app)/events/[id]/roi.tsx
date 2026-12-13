@@ -212,7 +212,8 @@ export default function ROIDashboardScreen() {
                 {stats.dealsWon}
               </Typography>
               <Typography className="text-[11.5px] text-slate mt-[3px]">
-                Deals won · {formatPercent(stats.conversionPercent)}
+                {/* No leads means no rate; a bare "-" after the dot read as a stray mark. */}
+                Deals won{stats.conversionPercent != null ? ` · ${formatPercent(stats.conversionPercent)}` : ''}
               </Typography>
             </View>
           </View>

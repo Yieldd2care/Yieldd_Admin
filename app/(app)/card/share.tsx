@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Clipboard from 'expo-clipboard';
@@ -44,11 +45,15 @@ function AppButton({
   disabled?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} disabled={disabled} className={`items-center gap-2 w-[60px] ${disabled ? 'opacity-40' : ''}`}>
+    <Pressable onPress={onPress} disabled={disabled} className={`items-center gap-2 w-[68px] ${disabled ? 'opacity-40' : ''}`}>
       <View className="w-[52px] h-[52px] rounded-2xl items-center justify-center" style={{ backgroundColor: background }}>
         {icon}
       </View>
-      <Typography className="text-[11px] font-semibold text-navy text-center">{label}</Typography>
+      {/* Size through `style`, on one line: the class lost to Typography's
+          14.5px and the labels broke as "WhatsA/pp" and "Messag/es". */}
+      <Typography numberOfLines={1} className="font-semibold text-navy text-center" style={{ fontSize: 11.5, lineHeight: 15 }}>
+        {label}
+      </Typography>
     </Pressable>
   );
 }
@@ -83,6 +88,9 @@ export default function ShareSheetScreen() {
   const user = useSessionStore((s) => s.user);
   const { data: card, isLoading } = useMyCard();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  // Room for Android's navigation bar: with a fixed pb-8 the last row (Save QR
+  // image) and its confirmation sat under the three-button bar.
+  const insets = useSafeAreaInsets();
   const qrRef = useRef<{ toDataURL: (cb: (data: string) => void) => void } | null>(null);
 
   const shareUrl = card ? cardShareUrl(card.slug) : null;
@@ -187,7 +195,11 @@ export default function ShareSheetScreen() {
     <Pressable className="flex-1 bg-navy/[0.55]" onPress={() => router.back()}>
       {/* Its own dim, so its own bar. Same reasoning as SheetShell. */}
       <StatusBar style="light" />
-      <Pressable className="mt-auto bg-white rounded-t-[20px] pt-[10px] px-5 pb-8" onPress={(e) => e.stopPropagation()}>
+      <Pressable
+        className="mt-auto bg-white rounded-t-[20px] pt-[10px] px-5"
+        style={{ paddingBottom: 32 + insets.bottom }}
+        onPress={(e) => e.stopPropagation()}
+      >
         <View className="w-9 h-1 rounded-full bg-hairline self-center mb-4" />
         <Typography className="text-[14px] font-bold text-navy mb-1">Share your card</Typography>
 

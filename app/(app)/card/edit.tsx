@@ -105,6 +105,10 @@ export default function CardEditScreen() {
   const [slug, setSlug] = useState('');
   const [slugState, setSlugState] = useState<SlugState>({ checking: false, available: null });
   const [company, setCompany] = useState('');
+  // The name printed on the card. Seeded from the card, not the account: the
+  // two can differ ("Dr. Priya Sharma" on the card, "Priya" in the app), and
+  // this box used to show the account name, locked, and save it over the card.
+  const [fullName, setFullName] = useState('');
   const [designation, setDesignation] = useState('');
   const [mobile, setMobile] = useState('');
   const [secondaryEmail, setSecondaryEmail] = useState('');
@@ -133,6 +137,7 @@ export default function CardEditScreen() {
     // organisation nobody has named yet (lib/mappers/profile.ts), which is what
     // makes the admin type a real one instead of publishing "My workspace".
     setCompany(user.company);
+    setFullName(card?.displayName || user.name || '');
 
     if (card) {
       setSlug(card.slug);
@@ -195,14 +200,15 @@ export default function CardEditScreen() {
     };
   }, [slug, card?.slug]);
 
-  const initial = user?.name?.trim()?.[0]?.toUpperCase() ?? 'Y';
+  const shownName = fullName.trim() || user?.name || 'Your name';
+  const initial = shownName.trim()[0]?.toUpperCase() ?? 'Y';
   // `company`, not `user.company` — the preview has to follow what is being
   // typed, and the store only catches up after the save.
   const role = [designation || 'Your role', company].filter(Boolean).join(' · ');
   const shareUrl = slug ? cardShareUrl(slug) : '';
 
   const vCardValue = buildVCard({
-    name: user?.name ?? 'Your name',
+    name: shownName,
     company: company || undefined,
     designation,
     phone: mobile,
@@ -285,7 +291,7 @@ export default function CardEditScreen() {
     try {
       const { card: saved, slugChanged } = await save.mutateAsync({
         slug,
-        displayName: user.name ?? 'Your card',
+        displayName: fullName.trim() || user.name || 'Your card',
         designation,
         companyName: company.trim() || null,
         phone: mobile,
@@ -354,7 +360,7 @@ export default function CardEditScreen() {
                 <Typography className="text-[20px] font-extrabold text-navy">{initial}</Typography>
               </View>
             )}
-            <Typography className="mt-[14px] text-[17px] font-bold text-white">{user?.name ?? 'Your name'}</Typography>
+            <Typography className="mt-[14px] text-[17px] font-bold text-white">{shownName}</Typography>
             <Typography className="text-[12.5px] text-white/[0.65] mt-[2px]">{role}</Typography>
             <View className="h-px bg-white/[0.12] my-[14px]" />
             <View className="flex-row gap-4">
@@ -418,7 +424,7 @@ export default function CardEditScreen() {
               <Typography className="text-[20px] font-extrabold text-navy">{initial}</Typography>
             </View>
           )}
-          <Typography className="mt-[14px] text-[17px] font-bold text-white">{user?.name ?? 'Your name'}</Typography>
+          <Typography className="mt-[14px] text-[17px] font-bold text-white">{shownName}</Typography>
           <Typography className="text-[12.5px] text-white/[0.65] mt-[2px]">{role}</Typography>
         </View>
 
@@ -432,7 +438,9 @@ export default function CardEditScreen() {
               <CameraIcon size={20} color="#97A3B8" strokeWidth={1.75} />
             )}
           </View>
-          <View>
+          {/* flex-1 so the hint wraps inside the row; without it the line ran
+              off the right edge of the screen at "remember y". */}
+          <View className="flex-1">
             <Typography className="text-[13px] font-semibold text-navy">
               {photoPreview ? 'Change your photo' : 'Add a photo'}
             </Typography>
@@ -458,7 +466,7 @@ export default function CardEditScreen() {
         />
 
         <View className="gap-[18px] mt-[22px]">
-          <TextInput label="Full name" value={user?.name ?? ''} editable={false} onChangeText={() => {}} />
+          <TextInput label="Full name" value={fullName} onChangeText={setFullName} autoCapitalize="words" />
           {isAdmin ? (
             <TextInput
               label="Company"
@@ -557,6 +565,9 @@ export default function CardEditScreen() {
           label={save.isPending ? 'Saving…' : 'Save and preview'}
           onPress={onSave}
           disabled={save.isPending || photoBusy}
+          // Full width like every other footer button. Sized to its label, the
+          // label wrapped and the button showed only "Save and".
+          className="w-full"
         />
         </CenterColumn>
       </View>

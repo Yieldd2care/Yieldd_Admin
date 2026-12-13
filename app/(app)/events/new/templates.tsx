@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput as RNTextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -40,32 +40,49 @@ export default function MessageTemplatesScreen() {
 
   const eventId = eventIdParam ?? draft.eventId;
   const { data: event } = useEvent(editingOne ? eventIdParam : undefined);
-  const { template: currentWhatsapp } = useEventTemplate(
+  const { template: eventWhatsapp } = useEventTemplate(
     editingOne ? eventIdParam : undefined,
     'whatsapp'
   );
-  const { template: currentEmail } = useEventTemplate(
+  const { template: eventEmail } = useEventTemplate(
     editingOne ? eventIdParam : undefined,
     'email'
   );
+  // For a NEW event only a template marked as the default counts. With no
+  // default, useEventTemplate falls back to the first row, which can be another
+  // event's own "IMTEX follow-up" - linking that by id would send this event
+  // someone else's message.
+  const currentWhatsapp = editingOne || eventWhatsapp?.isDefault ? eventWhatsapp : undefined;
+  const currentEmail = editingOne || eventEmail?.isDefault ? eventEmail : undefined;
 
   const [whatsappText, setWhatsappText] = useState(draft.whatsappTemplate || DEFAULT_WHATSAPP);
   const [emailBody, setEmailBody] = useState(draft.emailBody || DEFAULT_EMAIL_BODY);
+  const emailSubject = currentEmail?.subject ?? DEFAULT_EMAIL_SUBJECT;
+
+  // Set once the person types, so a template that loads late never overwrites
+  // what they have already written.
+  const typedWhatsapp = useRef(false);
+  const typedEmail = useRef(false);
 
   /**
-   * Editing an existing event shows the message that event actually sends, not
-   * the wizard's leftovers. Without this the screen would offer the default
-   * text and saving it would overwrite a message someone had already written.
+   * The message this screen starts from.
+   *
+   * Editing an existing event shows the message that event actually sends.
+   * A NEW event starts from the organisation's default template — the one the
+   * Settings editor changes. It used to start from the hard-coded text above,
+   * so once anyone edited their default, every new event was quietly linked
+   * to a separate copy of the old wording, and the edit appeared not to save.
+   * A wizard that already holds its own text (re-entered mid-way) keeps it.
    */
   useEffect(() => {
-    if (!editingOne) return;
-    if (currentWhatsapp?.body) setWhatsappText(currentWhatsapp.body);
+    if (!currentWhatsapp?.body || typedWhatsapp.current) return;
+    if (editingOne || !draft.whatsappTemplate) setWhatsappText(currentWhatsapp.body);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingOne, currentWhatsapp?.id]);
 
   useEffect(() => {
-    if (!editingOne) return;
-    if (currentEmail?.body) setEmailBody(currentEmail.body);
+    if (!currentEmail?.body || typedEmail.current) return;
+    if (editingOne || !draft.emailBody) setEmailBody(currentEmail.body);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editingOne, currentEmail?.id]);
   const [editingWhatsapp, setEditingWhatsapp] = useState(false);
@@ -91,7 +108,7 @@ export default function MessageTemplatesScreen() {
     if (!editingOne) {
       useEventDraftStore.getState().setTemplates({
         whatsappTemplate: whatsappText,
-        emailSubject: DEFAULT_EMAIL_SUBJECT,
+        emailSubject,
         emailBody,
       });
     }
@@ -102,22 +119,28 @@ export default function MessageTemplatesScreen() {
       const label = (isEdited: boolean) =>
         isEdited && eventLabel ? `${eventLabel} follow-up` : 'Default follow-up';
       try {
+        // Unchanged text links the template it came from, by id. Only an
+        // edited message becomes a template of its own, named after the event.
         const [whatsapp, email] = await Promise.all([
-          ensureTemplate({
-            organizationId: user.organizationId,
-            createdBy: user.id,
-            channel: 'whatsapp',
-            name: label(whatsappText !== DEFAULT_WHATSAPP),
-            body: whatsappText,
-          }),
-          ensureTemplate({
-            organizationId: user.organizationId,
-            createdBy: user.id,
-            channel: 'email',
-            name: label(emailBody !== DEFAULT_EMAIL_BODY),
-            subject: DEFAULT_EMAIL_SUBJECT,
-            body: emailBody,
-          }),
+          currentWhatsapp && whatsappText === currentWhatsapp.body
+            ? currentWhatsapp
+            : ensureTemplate({
+                organizationId: user.organizationId,
+                createdBy: user.id,
+                channel: 'whatsapp',
+                name: label(whatsappText !== (currentWhatsapp?.body ?? DEFAULT_WHATSAPP)),
+                body: whatsappText,
+              }),
+          currentEmail && emailBody === currentEmail.body
+            ? currentEmail
+            : ensureTemplate({
+                organizationId: user.organizationId,
+                createdBy: user.id,
+                channel: 'email',
+                name: label(emailBody !== (currentEmail?.body ?? DEFAULT_EMAIL_BODY)),
+                subject: emailSubject,
+                body: emailBody,
+              }),
         ]);
         await updateEvent.mutateAsync({
           id: eventId,
@@ -172,7 +195,10 @@ export default function MessageTemplatesScreen() {
             <RNTextInput
               className="bg-section rounded-xl px-[14px] py-3 text-[13px] leading-[1.55] text-ink-muted"
               value={whatsappText}
-              onChangeText={setWhatsappText}
+              onChangeText={(text) => {
+                typedWhatsapp.current = true;
+                setWhatsappText(text);
+              }}
               multiline
             />
           ) : (
@@ -191,12 +217,15 @@ export default function MessageTemplatesScreen() {
             </Pressable>
           </View>
           <View className="border border-hairline rounded-[10px] px-[14px] py-3">
-            <MergeFieldText text={DEFAULT_EMAIL_SUBJECT} className="text-[12.5px] font-bold text-navy mb-[6px]" />
+            <MergeFieldText text={emailSubject} className="text-[12.5px] font-bold text-navy mb-[6px]" />
             {editingEmail ? (
               <RNTextInput
                 className="text-[12.5px] leading-[1.55] text-slate"
                 value={emailBody}
-                onChangeText={setEmailBody}
+                onChangeText={(text) => {
+                  typedEmail.current = true;
+                  setEmailBody(text);
+                }}
                 multiline
               />
             ) : (

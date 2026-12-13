@@ -32,7 +32,8 @@ export default function QrTabScreen() {
   const insets = useSafeAreaInsets();
   const { data: card, isLoading } = useMyCard();
 
-  const initial = user?.name?.trim()?.[0]?.toUpperCase() ?? 'Y';
+  // From the name the card shows, so the letter matches the name under it.
+  const initial = (card?.displayName || user?.name)?.trim()?.[0]?.toUpperCase() ?? 'Y';
   const designation = card?.designation ?? user?.designation ?? '';
   const phone = card?.phone ?? user?.phone ?? '';
   const email = card?.email ?? user?.email ?? '';

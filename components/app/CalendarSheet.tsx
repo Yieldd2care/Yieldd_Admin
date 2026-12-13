@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Typography } from '../ui/Typography';
 import { ChevronLeftIcon, ChevronRightIcon } from '../ui/icons';
@@ -39,6 +40,7 @@ export function CalendarSheet({ visible, value, minDate, title = 'Select date', 
   const [viewYear, setViewYear] = useState(anchor.getFullYear());
   const [viewMonth, setViewMonth] = useState(anchor.getMonth());
 
+  const insets = useSafeAreaInsets();
   const cells = useMemo(() => buildMonthGrid(viewYear, viewMonth), [viewYear, viewMonth]);
   const today = useMemo(() => new Date(), []);
 
@@ -64,7 +66,8 @@ export function CalendarSheet({ visible, value, minDate, title = 'Select date', 
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-navy/[0.55]">
         <Pressable className="flex-1" onPress={onClose} />
-        <View className="bg-white rounded-t-[22px] px-6 pt-[10px] pb-8">
+        {/* pb-8 plus the navigation bar: edge-to-edge put the last week row under it. */}
+        <View className="bg-white rounded-t-[22px] px-6 pt-[10px]" style={{ paddingBottom: 32 + insets.bottom }}>
           <View className="w-9 h-1 rounded-full bg-hairline self-center mb-[18px]" />
 
           <Typography className="text-[16px] font-bold text-navy mb-4">{title}</Typography>

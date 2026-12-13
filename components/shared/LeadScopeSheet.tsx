@@ -1,4 +1,5 @@
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
 import { Typography } from '../ui/Typography';
@@ -32,6 +33,9 @@ import { eventDetailLine } from '../../lib/eventDisplay';
  * leads. Two numbers that disagree on the same row is worse than no number.
  */
 export function LeadScopeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  // The sheet sits on Android's navigation bar under edge-to-edge; without
+  // this its last button was under the three-button bar.
+  const insets = useSafeAreaInsets();
   const { events, scopedEvent, isAll, scopeToEvent } = useLeadScope();
 
   const choose = (id: string | null) => {
@@ -45,7 +49,7 @@ export function LeadScopeSheet({ visible, onClose }: { visible: boolean; onClose
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-end bg-navy/[0.55]">
         <Pressable className="flex-1" onPress={onClose} />
-        <View className="bg-white rounded-t-[22px] px-6 pt-[10px] pb-8" style={{ maxHeight: '80%' }}>
+        <View className="bg-white rounded-t-[22px] px-6 pt-[10px]" style={{ maxHeight: '80%', paddingBottom: 32 + insets.bottom }}>
           <View className="w-9 h-1 rounded-full bg-hairline self-center mb-[18px]" />
 
           <Typography className="text-[16px] font-bold text-navy">Show leads from</Typography>

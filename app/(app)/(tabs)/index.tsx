@@ -191,12 +191,16 @@ export default function HomeScreen() {
           <View className="flex-row items-center justify-between mt-[12px]">
             <View>
               <Typography className="text-[13px] text-white/60">Leads captured today</Typography>
-              <View className="flex-row items-center gap-1 bg-gold/[0.14] self-start rounded-full px-[10px] py-[5px] mt-[10px]">
-                <TrendUpIcon />
-                <Typography className="text-[11.5px] font-bold text-gold">
-                  +{capturedSinceNoon} since noon
-                </Typography>
-              </View>
+              {/* Only once it IS afternoon. Before noon the chip read "+0 since
+                  noon" against a day that already had captures in it. */}
+              {new Date().getHours() >= 12 ? (
+                <View className="flex-row items-center gap-1 bg-gold/[0.14] self-start rounded-full px-[10px] py-[5px] mt-[10px]">
+                  <TrendUpIcon />
+                  <Typography className="text-[11.5px] font-bold text-gold">
+                    +{capturedSinceNoon} since noon
+                  </Typography>
+                </View>
+              ) : null}
             </View>
             <Typography className="text-[72px] leading-none font-extrabold tracking-[-0.03em] text-white">
               {capturedToday.length}

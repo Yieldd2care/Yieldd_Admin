@@ -146,15 +146,24 @@ export default function EventDashboardScreen() {
           })()}
         </View>
 
-        <View className="flex-row items-center justify-between mt-[22px] mb-3">
-          <Typography className="text-[10px] font-bold tracking-[0.12em] text-slate" style={{ textTransform: 'uppercase' }}>
+        {/* Sizes through `style`: as classes both lost to Typography's 14.5px,
+            the two labels ran together as "LEADERBOARDVisible to reps" and the
+            switch was pushed off the right edge of the screen. */}
+        <View className="flex-row items-center justify-between gap-3 mt-[22px] mb-3">
+          <Typography
+            numberOfLines={1}
+            className="font-bold tracking-[0.12em] text-slate shrink"
+            style={{ fontSize: 10.5, lineHeight: 14, textTransform: 'uppercase' }}
+          >
             Rep-wise leaderboard
           </Typography>
           {/* Only an admin can flip this — `events_admin_update` refuses a rep,
               so showing them a switch would only produce an error. */}
           {isAdmin ? (
             <View className="flex-row items-center gap-2">
-              <Typography className="text-[11px] font-bold text-slate">Visible to reps</Typography>
+              <Typography className="font-bold text-slate" style={{ fontSize: 11.5, lineHeight: 15 }}>
+                Visible to reps
+              </Typography>
               <Toggle value={leaderboardVisible} onValueChange={setLeaderboardVisible} />
             </View>
           ) : null}

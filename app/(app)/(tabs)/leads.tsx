@@ -136,8 +136,18 @@ export default function LeadListScreen() {
    */
   useEffect(() => {
     if (focusNonce === 0) return;
-    const handle = InteractionManager.runAfterInteractions(() => searchRef.current?.focus());
-    return () => handle.cancel();
+    // runAfterInteractions alone was not enough on a real Android phone
+    // (OPPO, 2026-12-13): this is a TAB switch, not a push, so there is no
+    // animation for it to wait on, and the focus request landed before the tab
+    // was on screen and was dropped. A short timer after it covers that.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const handle = InteractionManager.runAfterInteractions(() => {
+      timer = setTimeout(() => searchRef.current?.focus(), 250);
+    });
+    return () => {
+      handle.cancel();
+      if (timer) clearTimeout(timer);
+    };
   }, [focusNonce]);
 
   /**
@@ -473,6 +483,27 @@ export default function LeadListScreen() {
               </Pressable>
             ) : null}
           </View>
+        ) : null}
+
+        {/*
+          The way into bulk send. The screen (leads/bulk-send → send-queue) was
+          built and nothing opened it. It lives on this filter because these are
+          exactly the people it is for. Bulk send picks from the current event,
+          so the label carries no count that could disagree with this list.
+          Constant classes, colour through `style`.
+        */}
+        {filter === 'WhatsApp pending' && filtered.length > 0 ? (
+          <Pressable
+            onPress={() => router.push('/(app)/leads/bulk-send')}
+            accessibilityRole="button"
+            className="flex-row items-center justify-center gap-[9px] rounded-md h-[48px]"
+            style={{ backgroundColor: '#25D366' }}
+          >
+            <WhatsAppIcon size={16} color="#fff" />
+            <Typography className="font-bold text-white" style={{ fontSize: 14, lineHeight: 19 }}>
+              Send follow-ups on WhatsApp
+            </Typography>
+          </Pressable>
         ) : null}
 
         {/*

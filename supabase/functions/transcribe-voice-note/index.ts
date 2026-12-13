@@ -49,8 +49,17 @@ Rules:
 - Keep numbers, quantities and dates exactly as spoken.
 - Write it for the rep to read in four seconds before they call. No preamble,
   no "the rep says", no bullet points, no heading.
-- If the transcript is empty, inaudible, or has nothing about a customer in it,
+- The transcript is inside <transcript> tags.
+- A short note is still usable. "Interested, send him the quotation" becomes
+  "Interested. Send the quotation." Restate whatever interest or next step is
+  there, even with no quantity, budget or date.
+- Only if the transcript has no words about a customer or a next step at all,
   reply with exactly: No usable detail in this note.`;
+// The two rules above replaced one that offered "No usable detail" whenever a
+// note had "nothing about a customer in it". The model read a short note with no
+// figures that way: "Customer is interested and need to send him the quotation"
+// came back as no detail, 4 times out of 4. With this wording it was right 3 of
+// 3, and a note that is only "testing one two three" is still flagged.
 
 type VoiceNoteRow = {
   id: string;
@@ -209,7 +218,7 @@ Deno.serve(async (req) => {
             model: SUMMARY_MODEL,
             max_tokens: 400,
             system: SUMMARY_PROMPT,
-            messages: [{ role: 'user', content: transcript }],
+            messages: [{ role: 'user', content: `<transcript>${transcript}</transcript>` }],
           }),
         });
 

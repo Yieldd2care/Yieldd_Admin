@@ -1,5 +1,5 @@
 import { useState, type Ref } from 'react';
-import { Pressable, TextInput as RNTextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, TextInput as RNTextInput, View, type TextInputProps } from 'react-native';
 
 import { Typography } from './Typography';
 import { EyeIcon, EyeOffIcon } from './icons';
@@ -17,6 +17,17 @@ interface Props extends TextInputProps {
   /** So a caller can move focus here — the email box does it on Enter. */
   ref?: Ref<RNTextInput>;
 }
+
+/**
+ * The focus ring is a browser outline, so it belongs to the web only. On a phone
+ * there is no outline to draw, and `focus:border-transparent` simply erased the
+ * border of whichever box had focus — a filled field looked like loose text.
+ * Fixed per platform, so the class list is the same from the first render.
+ */
+const WEB_FOCUS =
+  Platform.OS === 'web'
+    ? 'focus:border-transparent focus:outline focus:outline-2 focus:outline-gold focus:outline-offset-2'
+    : '';
 
 /**
  * The browser's own reveal control is not dependable here — Safari shows none
@@ -55,7 +66,7 @@ export function TextInput({
           // appear here, so an appended override is a coin toss.
           className={`h-[52px] bg-white rounded-md px-4 text-[15.5px] font-regular text-navy border ${
             warn ? 'border-[#E4B44C]' : 'border-hairline'
-          } focus:border-transparent focus:outline focus:outline-2 focus:outline-gold focus:outline-offset-2 ${
+          } ${WEB_FOCUS} ${
             isPassword ? 'pr-[46px]' : ''
           } ${className}`}
           placeholderTextColor="#97A3B8"

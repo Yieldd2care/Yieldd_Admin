@@ -28,6 +28,7 @@ import { formatDateRange } from '../../../lib/dates';
 import { captureLocationLine, mapsUrl } from '../../../lib/captureLocation';
 import { formatPaise, rupeesToPaise } from '../../../lib/db';
 import { dealValueRow } from '../../../lib/leadValue';
+import { describePhoneProblem } from '../../../lib/phone';
 import { DealValueEditSheet } from '../../../components/app/DealValueEditSheet';
 
 /** `Follow up tomorrow`, `Follow up 4 Mar 2026`, `Follow-up overdue`. */
@@ -315,6 +316,8 @@ export default function LeadDetailScreen() {
     });
   };
 
+  const phoneProblem = describePhoneProblem(lead.phone);
+
   return (
     <SafeAreaView className="flex-1 bg-section" edges={['top', 'bottom']}>
       <ScreenHeader
@@ -585,6 +588,17 @@ export default function LeadDetailScreen() {
           </Typography>
           <FieldRow k="Name" v={lead.name} />
           <FieldRow k="Phone" v={lead.phone || 'Not captured'} />
+          {/* A warning, never a block. Card reading can drop a digit (a card
+              photographed upside down came back with 9), and a number that
+              looks complete gets trusted and dialled. */}
+          {phoneProblem ? (
+            <View className="flex-row items-start gap-[6px] py-2 border-b border-section">
+              <AlertCircleIcon size={13} color="#8A6100" />
+              <Typography className="flex-1 font-semibold text-[#8A6100]" style={{ fontSize: 12, lineHeight: 17 }}>
+                Check this number against the card. {phoneProblem}
+              </Typography>
+            </View>
+          ) : null}
           {/* Numbered rather than repeated under one heading, so two rows
               never read as the same fact stated twice. */}
           {(lead.extraPhones ?? []).map((number, i) => (
@@ -755,7 +769,7 @@ export default function LeadDetailScreen() {
           </Typography>
         </Pressable>
         <Pressable
-          onPress={() => router.push('/(app)/(modals)/log-outcome')}
+          onPress={() => router.push(`/(app)/(modals)/log-outcome?leadId=${lead.id}`)}
           className="flex-1 h-[52px] rounded-md bg-gold items-center justify-center"
         >
           <Typography className="text-[14px] font-bold text-navy">Log outcome</Typography>
@@ -798,7 +812,14 @@ function ActionButton({
       }`}
     >
       {icon}
-      <Typography className={`text-[10px] font-bold ${active ? 'text-[#2E9C61]' : 'text-navy'}`}>
+      {/* Size through `style`: a `text-[10px]` class does not reliably beat
+          Typography's own 14.5px, and at 14.5 "WhatsApp" broke as "WhatsAp/p"
+          with the icon pushed out of the box. One line, always. */}
+      <Typography
+        numberOfLines={1}
+        className={`font-bold ${active ? 'text-[#2E9C61]' : 'text-navy'}`}
+        style={{ fontSize: 11, lineHeight: 14 }}
+      >
         {label}
       </Typography>
     </Pressable>

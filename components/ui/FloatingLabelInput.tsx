@@ -169,6 +169,13 @@ export const FloatingLabelInput = memo(function FloatingLabelInput({
         // The visible label is decoration as far as the accessibility tree is
         // concerned - it is pointerEvents="none" and carries no association.
         accessibilityLabel={label}
+        // These boxes hold a LEAD's details, never the rep's own login. Left to
+        // guess, Android autofill read the lead's email as a username and the
+        // Notes box as a password, and offered to save them to Google Password
+        // Manager. Only the lead forms use this component; a caller can still
+        // override through `rest`.
+        importantForAutofill="no"
+        autoComplete="off"
         {...rest}
       />
 
@@ -182,10 +189,6 @@ export const FloatingLabelInput = memo(function FloatingLabelInput({
             top: 0,
             height: LABEL_ZONE,
             justifyContent: 'center',
-            // The notch. Invisible at rest - white on a white field - and the
-            // gap the label sits in once it reaches the border.
-            paddingHorizontal: 5,
-            backgroundColor: notchColor,
             // Keeps the left edge and the vertical centre still while it
             // shrinks, so the label scales in place instead of drifting.
             transformOrigin: 'left center',
@@ -193,16 +196,23 @@ export const FloatingLabelInput = memo(function FloatingLabelInput({
           labelMotion,
         ]}
       >
-        <Text
-          style={{
-            fontFamily: 'Inter_500Medium',
-            fontSize: REST_FONT,
-            lineHeight: REST_FONT * 1.25,
-            color: floated ? LABEL_FLOAT : LABEL_REST,
-          }}
-        >
-          {label}
-        </Text>
+        {/* The notch: a patch exactly the height of the label, painted behind
+            it. It used to be the whole LABEL_ZONE, as tall as the box, so at
+            rest it covered the top AND bottom border beside every empty label
+            and the boxes looked broken. Invisible at rest - white on a white
+            field - and the gap the label sits in once it reaches the border. */}
+        <View style={{ paddingHorizontal: 5, backgroundColor: notchColor }}>
+          <Text
+            style={{
+              fontFamily: 'Inter_500Medium',
+              fontSize: REST_FONT,
+              lineHeight: REST_FONT * 1.25,
+              color: floated ? LABEL_FLOAT : LABEL_REST,
+            }}
+          >
+            {label}
+          </Text>
+        </View>
       </Animated.View>
 
       {trailing ? (
